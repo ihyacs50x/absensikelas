@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Absensi Siswa</title>
+    <meta
+      name="description"
+      content="Aplikasi web satu halaman untuk wali kelas mencatat kehadiran siswa harian dan melihat riwayat absensi."
+    />
+    <meta property="og:title" content="Absensi Siswa" />
+    <meta
+      property="og:description"
+      content="Aplikasi web satu halaman untuk wali kelas mencatat kehadiran siswa harian dan melihat riwayat absensi."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: [
+                '"Plus Jakarta Sans"',
+                'system-ui',
+                '-apple-system',
+                'BlinkMacSystemFont',
+                'sans-serif',
+              ],
+              mono: [
+                '"JetBrains Mono"',
+                'ui-monospace',
+                'SFMono-Regular',
+                'Menlo',
+                'monospace',
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system,
+          BlinkMacSystemFont, sans-serif;
+        background-color: #f7f8fa;
+        color: #141a21;
+      }
+
+      button,
+      select,
+      input {
+        font-family: inherit;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen bg-[#F7F8FA] text-[#141A21] antialiased selection:bg-[#0F5C5C]/15 selection:text-[#0F5C5C]"
+  >
+    <header class="bg-white border-b border-[#E2E6EC]">
+      <div
+        class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8"
+      >
+        <h1
+          class="text-lg font-semibold tracking-tight text-[#141A21] whitespace-nowrap shrink-0"
+        >
+          Absensi Siswa
+        </h1>
+        <nav class="hidden sm:flex items-center gap-6 text-sm text-[#52606D]">
+          <a
+            href="#form-absensi"
+            class="hover:text-[#141A21] transition-colors whitespace-nowrap shrink-0"
+          >
+            Input Absensi
+          </a>
+          <a
+            href="#riwayat-absensi"
+            class="hover:text-[#141A21] transition-colors whitespace-nowrap shrink-0"
+          >
+            Riwayat Absensi
+          </a>
+        </nav>
+        <button
+          id="btn-save-header"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F5C5C] rounded-md hover:bg-[#0B4747] disabled:bg-[#94A3B8] disabled:cursor-not-allowed transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5C5C] focus-visible:ring-offset-2 cursor-pointer"
+        >
+          <svg
+            id="spinner-header"
+            class="hidden w-4 h-4 animate-spin"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+          <span id="label-save-header">Simpan Absen</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
+      <section id="form-absensi" aria-labelledby="heading-form-absensi">
+        <div
+          class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4"
+        >
+          <div>
+            <h2
+              id="heading-form-absensi"
+              class="text-xl sm:text-2xl font-semibold tracking-tight text-[#141A21]"
+            >
+              Catat Siswa Tidak Hadir
+            </h2>
+            <p class="mt-1 text-sm text-[#52606D]">
+              Pilih kelas dan tanggal, lalu tambahkan siswa dengan status Izin,
+              Sakit, atau Alpa.
+            </p>
+          </div>
+          <p
+            id="class-meta"
+            class="hidden text-xs sm:text-sm text-[#52606D] tabular-nums whitespace-nowrap"
+          ></p>
+        </div>
+
+        <div class="bg-white border border-[#E2E6EC] rounded-lg overflow-hidden">
+          <div
+            class="px-4 sm:px-6 py-4 border-b border-[#E2E6EC] bg-[#FBFCFD] grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
+            <div>
+              <label
+                for="filter-kelas"
+                class="block text-xs font-medium text-[#475569] mb-1.5"
+              >
+                Kelas
+              </label>
+              <div class="relative">
+                <select
+                  id="filter-kelas"
+                  disabled
+                  class="w-full appearance-none min-h-[42px] pl-3 pr-9 py-2 text-sm text-[#141A21] bg-white border border-[#CBD2D9] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C5C]/25 focus:border-[#0F5C5C] disabled:bg-[#F1F5F9] disabled:text-[#64748B] transition-colors"
+                >
+                  <option value="">Memuat kelas...</option>
+                </select>
+                <svg
+                  class="w-4 h-4 text-[#64748B] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+            </div>
+
+            <div>
+              <label
+                for="filter-tanggal"
+                class="block text-xs font-medium text-[#475569] mb-1.5"
+              >
+                Tanggal
+              </label>
+              <input
+                id="filter-tanggal"
+                type="date"
+                class="w-full min-h-[42px] pl-3 pr-3 py-2 text-sm text-[#141A21] bg-white border border-[#CBD2D9] rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0F5C5C]/25 focus:border-[#0F5C5C] transition-colors"
+              />
+            </div>
+          </div>
+
+          <div id="form-body"></div>
+
+          <div
+            class="px-4 sm:px-6 py-4 border-t border-[#E2E6EC] bg-[#FBFCFD] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          >
+            <div id="footer-status" class="text-sm" aria-live="polite"></div>
+
+            <button
+              id="btn-save-footer"
+              type="button"
+              disabled
+              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[42px] py-2 text-sm font-medium text-white bg-[#0F5C5C] rounded-md hover:bg-[#0B4747] disabled:bg-[#94A3B8] disabled:cursor-not-allowed transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5C5C] focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <svg
+                id="spinner-footer"
+                class="hidden w-4 h-4 animate-spin"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              <span id="label-save-footer">Simpan Absen</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="riwayat-absensi" aria-labelledby="heading-riwayat-absensi">
+        <div
+          class="mb-4 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1"
+        >
+          <div>
+            <h2
+              id="heading-riwayat-absensi"
+              class="text-xl font-semibold tracking-tight text-[#141A21]"
+            >
+              Riwayat Daftar Absensi
+            </h2>
+            <p id="history-subtitle" class="mt-0.5 text-xs sm:text-sm text-[#52606D]">
+              Menampilkan catatan Izin, Sakit, dan Alpa.
+            </p>
+          </div>
+          <span
+            id="history-count"
+            class="hidden text-xs sm:text-sm text-[#52606D] tabular-nums whitespace-nowrap"
+          ></span>
+        </div>
+
+        <div
+          id="history-body"
+          class="bg-white border border-[#E2E6EC] rounded-lg overflow-hidden"
+        ></div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        const GAS_API_URL =
+          'https://script.google.com/macros/s/AKfycbzmjdhGnv-F2I90zTEeaebXhUQZDAnVQFOjp72WLZSKare7waDdm4ANoLNwRlE4jyr4mA/exec';
+        const STATUS_OPTIONS = ['Izin', 'Sakit', 'Alpa'];
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        let nextRowId = 1;
+
+        function createEmptyRow() {
+          const row = {
+            id: 'row-' + nextRowId,
+            nama: '',
+            status: 'Izin',
+            keterangan: '',
+          };
+          nextRowId += 1;
+          return row;
+        }
+
+        function getTodayDateString() {
+          const now = new Date();
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const day = String(now.getDate()).padStart(2, '0');
+          return year + '-' + month + '-' + day;
+        }
+
+        function toCleanString(value) {
+          if (value === null || value === undefined) return '';
+          return String(value).trim();
+        }
+
+        function isAbsentStatus(status) {
+          const normalized = toCleanString(status).toLowerCase();
+          return (
+            normalized === 'izin' ||
+            normalized === 'sakit' ||
+            normalized === 'alpa' ||
+            normalized === 'alfa'
+          );
+        }
+
+        function formatDateDisplay(raw) {
+          if (!raw) return '-';
+          if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            const parts = raw.split('-').map(Number);
+            const date = new Date(parts[0], parts[1] - 1, parts[2]);
+            return date.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            });
+          }
+          const parsed = new Date(raw);
+          if (!Number.isNaN(parsed.getTime()) && raw.indexOf('T') !== -1) {
+            return parsed.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            });
+          }
+          return raw;
+        }
+
+        function formatTimestampDisplay(raw) {
+          if (!raw) return '-';
+          const parsed = new Date(raw);
+          if (!Number.isNaN(parsed.getTime()) && raw.indexOf('T') !== -1) {
+            return parsed.toLocaleString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+          }
+          return raw;
+        }
+
+        function getStatusButtonClass(option, active) {
+          const base =
+            'px-2.5 min-h-[40px] md:min-h-[34px] text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 cursor-pointer';
+
+          if (!active) {
+            return (
+              base +
+              ' text-[#52606D] hover:text-[#141A21] hover:bg-[#E9EDF2] focus-visible:ring-[#0F5C5C]'
+            );
+          }
+
+          if (option === 'Izin') {
+            return base + ' bg-[#1D4ED8] text-white focus-visible:ring-[#1D4ED8]';
+          }
+          if (option === 'Sakit') {
+            return base + ' bg-[#B45309] text-white focus-visible:ring-[#B45309]';
+          }
+          return base + ' bg-[#B91C1C] text-white focus-visible:ring-[#B91C1C]';
+        }
+
+        function getHistoryStatusTextClass(status) {
+          const normalized = toCleanString(status).toLowerCase();
+          if (normalized === 'izin') return 'text-[#1D4ED8]';
+          if (normalized === 'sakit') return 'text-[#B45309]';
+          if (normalized === 'alpa' || normalized === 'alfa') return 'text-[#B91C1C]';
+          return 'text-[#334155]';
+        }
+
+        function createSvgIcon(paths, className) {
+          const svg = document.createElementNS(SVG_NS, 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          svg.setAttribute('aria-hidden', 'true');
+          svg.setAttribute('class', className);
+
+          paths.forEach(function (spec) {
+            const el = document.createElementNS(SVG_NS, spec.tag);
+            Object.keys(spec.attrs).forEach(function (key) {
+              el.setAttribute(key, spec.attrs[key]);
+            });
+            svg.appendChild(el);
+          });
+
+          return svg;
+        }
+
+        function createChevronIcon() {
+          return createSvgIcon(
+            [{ tag: 'path', attrs: { d: 'm6 9 6 6 6-6' } }],
+            'w-4 h-4 text-[#64748B] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2'
+          );
+        }
+
+        function createTrashIcon() {
+          return createSvgIcon(
+            [
+              { tag: 'path', attrs: { d: 'M3 6h18' } },
+              { tag: 'path', attrs: { d: 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' } },
+              { tag: 'path', attrs: { d: 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' } },
+              { tag: 'line', attrs: { x1: '10', x2: '10', y1: '11', y2: '17' } },
+              { tag: 'line', attrs: { x1: '14', x2: '14', y1: '11', y2: '17' } },
+            ],
+            'w-4 h-4'
+          );
+        }
+
+        function createPlusIcon() {
+          return createSvgIcon(
+            [
+              { tag: 'path', attrs: { d: 'M5 12h14' } },
+              { tag: 'path', attrs: { d: 'M12 5v14' } },
+            ],
+            'w-4 h-4'
+          );
+        }
+
+        function createCheckIcon() {
+          return createSvgIcon(
+            [{ tag: 'path', attrs: { d: 'M20 6 9 17l-5-5' } }],
+            'w-4 h-4 shrink-0'
+          );
+        }
+
+        function createCalendarIcon() {
+          return createSvgIcon(
+            [
+              { tag: 'path', attrs: { d: 'M8 2v4' } },
+              { tag: 'path', attrs: { d: 'M16 2v4' } },
+              { tag: 'rect', attrs: { width: '18', height: '18', x: '3', y: '4', rx: '2' } },
+              { tag: 'path', attrs: { d: 'M3 10h18' } },
+            ],
+            'w-3.5 h-3.5 text-[#64748B] shrink-0'
+          );
+        }
+
+        const state = {
+          students: [],
+          history: [],
+          selectedKelas: '',
+          selectedTanggal: getTodayDateString(),
+          draftRows: [createEmptyRow()],
+          isLoading: true,
+          loadError: null,
+          isSaving: false,
+          saveMessage: null,
+        };
+
+        const els = {
+          kelasSelect: document.getElementById('filter-kelas'),
+          tanggalInput: document.getElementById('filter-tanggal'),
+          classMeta: document.getElementById('class-meta'),
+          formBody: document.getElementById('form-body'),
+          footerStatus: document.getElementById('footer-status'),
+          btnSaveHeader: document.getElementById('btn-save-header'),
+          spinnerHeader: document.getElementById('spinner-header'),
+          labelSaveHeader: document.getElementById('label-save-header'),
+          btnSaveFooter: document.getElementById('btn-save-footer'),
+          spinnerFooter: document.getElementById('spinner-footer'),
+          labelSaveFooter: document.getElementById('label-save-footer'),
+          historySubtitle: document.getElementById('history-subtitle'),
+          historyCount: document.getElementById('history-count'),
+          historyBody: document.getElementById('history-body'),
+        };
+
+        function getClassList() {
+          const seen = new Set();
+          const result = [];
+          state.students.forEach(function (student) {
+            if (!seen.has(student.kelas)) {
+              seen.add(student.kelas);
+              result.push(student.kelas);
+            }
+          });
+          return result;
+        }
+
+        function getClassStudents() {
+          return state.students.filter(function (student) {
+            return student.kelas === state.selectedKelas;
+          });
+        }
+
+        function getFilteredHistory() {
+          return state.history.filter(function (row) {
+            return row.kelas === state.selectedKelas && isAbsentStatus(row.status);
+          });
+        }
+
+        function getValidDraftRows() {
+          return state.draftRows.filter(function (row) {
+            return row.nama.trim() !== '';
+          });
+        }
+
+        function canSaveNow() {
+          return (
+            !state.isLoading &&
+            !state.isSaving &&
+            state.selectedKelas !== '' &&
+            state.selectedTanggal !== '' &&
+            getValidDraftRows().length > 0
+          );
+        }
+
+        function renderControlsState() {
+          const classStudents = getClassStudents();
+          const validRows = getValidDraftRows();
+          const canSave = canSaveNow();
+
+          els.btnSaveHeader.disabled = !canSave;
+          els.btnSaveFooter.disabled = !canSave;
+          els.spinnerHeader.classList.toggle('hidden', !state.isSaving);
+          els.spinnerFooter.classList.toggle('hidden', !state.isSaving);
+          els.labelSaveHeader.textContent = state.isSaving
+            ? 'Menyimpan...'
+            : 'Simpan Absen';
+          els.labelSaveFooter.textContent = state.isSaving
+            ? 'Menyimpan...'
+            : 'Simpan Absen';
+
+          if (!state.isLoading && state.selectedKelas) {
+            els.classMeta.classList.remove('hidden');
+            els.classMeta.textContent = '';
+            els.classMeta.appendChild(document.createTextNode(state.selectedKelas));
+            const sep = document.createElement('span');
+            sep.className = 'mx-2 text-[#CBD2D9]';
+            sep.setAttribute('aria-hidden', 'true');
+            sep.textContent = '·';
+            els.classMeta.appendChild(sep);
+            els.classMeta.appendChild(
+              document.createTextNode(classStudents.length + ' siswa terdaftar')
+            );
+          } else {
+            els.classMeta.classList.add('hidden');
+          }
+
+          els.footerStatus.textContent = '';
+          if (state.saveMessage) {
+            const p = document.createElement('p');
+            p.className =
+              'inline-flex items-center gap-1.5 font-medium ' +
+              (state.saveMessage.type === 'success'
+                ? 'text-[#15803D]'
+                : 'text-[#B91C1C]');
+            if (state.saveMessage.type === 'success') {
+              p.appendChild(createCheckIcon());
+            }
+            const span = document.createElement('span');
+            span.textContent = state.saveMessage.text;
+            p.appendChild(span);
+            els.footerStatus.appendChild(p);
+          } else {
+            const p = document.createElement('p');
+            p.className =
+              'text-xs text-[#52606D] tabular-nums flex items-center gap-1.5';
+            p.appendChild(createCalendarIcon());
+            const dateLabel = state.selectedTanggal
+              ? formatDateDisplay(state.selectedTanggal)
+              : 'Pilih tanggal';
+            const suffix =
+              validRows.length > 0
+                ? ' · ' + validRows.length + ' siap disimpan'
+                : ' · Pilih nama siswa untuk menyimpan';
+            const span = document.createElement('span');
+            span.textContent = dateLabel + suffix;
+            p.appendChild(span);
+            els.footerStatus.appendChild(p);
+          }
+
+          const selectedCountEl = document.getElementById('selected-count-label');
+          if (selectedCountEl) {
+            selectedCountEl.textContent = validRows.length + ' siswa dipilih';
+          }
+
+          const addRowBtn = document.getElementById('btn-add-row');
+          if (addRowBtn) {
+            addRowBtn.disabled =
+              state.isLoading ||
+              classStudents.length === 0 ||
+              state.draftRows.length >= classStudents.length;
+          }
+
+          els.historySubtitle.textContent =
+            'Menampilkan catatan Izin, Sakit, dan Alpa' +
+            (state.selectedKelas ? ' untuk kelas ' + state.selectedKelas : '') +
+            '.';
+        }
+
+        function syncRowRemoveButtons() {
+          const singleEmpty =
+            state.draftRows.length === 1 &&
+            state.draftRows[0].nama === '' &&
+            state.draftRows[0].keterangan === '' &&
+            state.draftRows[0].status === 'Izin';
+
+          state.draftRows.forEach(function (row) {
+            const buttons = document.querySelectorAll(
+              '[data-remove-row="' + row.id + '"]'
+            );
+            buttons.forEach(function (btn) {
+              btn.disabled = singleEmpty;
+            });
+          });
+        }
+
+        function syncStudentDropdownOptions() {
+          const selectedNames = new Set(
+            getValidDraftRows().map(function (row) {
+              return row.nama;
+            })
+          );
+
+          state.draftRows.forEach(function (row) {
+            const selectEl = document.getElementById('nama-' + row.id);
+            if (!selectEl) return;
+            Array.prototype.forEach.call(selectEl.options, function (option) {
+              if (!option.value) return;
+              const alreadyPicked =
+                selectedNames.has(option.value) && row.nama !== option.value;
+              option.disabled = alreadyPicked;
+              option.textContent =
+                option.value + (alreadyPicked ? ' (sudah dipilih)' : '');
+            });
+          });
+        }
+
+        function renderKelasFilter() {
+          const classList = getClassList();
+          els.kelasSelect.textContent = '';
+          els.kelasSelect.disabled = state.isLoading || classList.length === 0;
+
+          if (classList.length === 0) {
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = state.isLoading
+              ? 'Memuat kelas...'
+              : 'Tidak ada data kelas';
+            els.kelasSelect.appendChild(option);
+            return;
+          }
+
+          classList.forEach(function (kelas) {
+            const option = document.createElement('option');
+            option.value = kelas;
+            option.textContent = kelas;
+            option.selected = kelas === state.selectedKelas;
+            els.kelasSelect.appendChild(option);
+          });
+        }
+
+        function renderFormBody() {
+          const container = els.formBody;
+          container.textContent = '';
+
+          if (state.loadError) {
+            const box = document.createElement('div');
+            box.className = 'px-4 sm:px-6 py-10 text-center';
+
+            const title = document.createElement('p');
+            title.className = 'text-sm font-medium text-[#B91C1C]';
+            title.textContent = 'Gagal memuat data dari spreadsheet';
+
+            const detail = document.createElement('p');
+            detail.className = 'mt-1 text-sm text-[#52606D]';
+            detail.textContent = state.loadError;
+
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className =
+              'mt-4 px-4 py-2 text-sm font-medium text-[#0F5C5C] bg-white border border-[#0F5C5C]/30 rounded-md hover:bg-[#0F5C5C]/5 transition-colors cursor-pointer';
+            retryBtn.textContent = 'Coba Lagi';
+            retryBtn.addEventListener('click', function () {
+              void fetchDatabase(false);
+            });
+
+            box.appendChild(title);
+            box.appendChild(detail);
+            box.appendChild(retryBtn);
+            container.appendChild(box);
+            return;
+          }
+
+          if (state.isLoading) {
+            const skeleton = document.createElement('div');
+            skeleton.className = 'px-4 sm:px-6 py-5 animate-pulse';
+            skeleton.setAttribute('aria-busy', 'true');
+            skeleton.setAttribute('aria-label', 'Memuat daftar siswa');
+
+            const grid = document.createElement('div');
+            grid.className =
+              'grid grid-cols-1 md:grid-cols-[36px_minmax(220px,1.25fr)_198px_minmax(0,1fr)_40px] items-center gap-3 md:gap-4';
+
+            const col1 = document.createElement('div');
+            col1.className = 'hidden md:block h-4 w-6 bg-[#E2E6EC] rounded ml-auto';
+            const col2 = document.createElement('div');
+            col2.className = 'h-10 bg-[#EEF1F5] rounded-md';
+            const col3 = document.createElement('div');
+            col3.className = 'h-10 bg-[#EEF1F5] rounded-md';
+            const col4 = document.createElement('div');
+            col4.className = 'h-10 bg-[#EEF1F5] rounded-md';
+            const col5 = document.createElement('div');
+            col5.className = 'hidden md:block h-8 w-8 bg-[#EEF1F5] rounded-md mx-auto';
+
+            grid.appendChild(col1);
+            grid.appendChild(col2);
+            grid.appendChild(col3);
+            grid.appendChild(col4);
+            grid.appendChild(col5);
+            skeleton.appendChild(grid);
+            container.appendChild(skeleton);
+            return;
+          }
+
+          const classStudents = getClassStudents();
+          if (classStudents.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'px-4 sm:px-6 py-12 text-center';
+            const msg = document.createElement('p');
+            msg.className = 'text-sm text-[#52606D]';
+            msg.textContent = 'Belum ada data siswa untuk kelas yang dipilih.';
+            empty.appendChild(msg);
+            container.appendChild(empty);
+            return;
+          }
+
+          const headerRow = document.createElement('div');
+          headerRow.className =
+            'hidden md:grid md:grid-cols-[36px_minmax(220px,1.25fr)_198px_minmax(0,1fr)_40px] items-center gap-4 px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E6EC] text-xs font-medium text-[#475569]';
+          const hNo = document.createElement('span');
+          hNo.className = 'text-right pr-1';
+          hNo.textContent = 'No';
+          const hNama = document.createElement('span');
+          hNama.textContent = 'Nama Siswa';
+          const hStatus = document.createElement('span');
+          hStatus.textContent = 'Status Kehadiran';
+          const hKet = document.createElement('span');
+          hKet.textContent = 'Keterangan';
+          const hAksi = document.createElement('span');
+          hAksi.className = 'sr-only';
+          hAksi.textContent = 'Aksi';
+          headerRow.appendChild(hNo);
+          headerRow.appendChild(hNama);
+          headerRow.appendChild(hStatus);
+          headerRow.appendChild(hKet);
+          headerRow.appendChild(hAksi);
+          container.appendChild(headerRow);
+
+          const list = document.createElement('ul');
+          list.className = 'divide-y divide-[#EEF1F5]';
+
+          const selectedNames = new Set(
+            getValidDraftRows().map(function (item) {
+              return item.nama;
+            })
+          );
+
+          state.draftRows.forEach(function (row, index) {
+            const isSingleEmpty =
+              state.draftRows.length === 1 &&
+              row.nama === '' &&
+              row.keterangan === '' &&
+              row.status === 'Izin';
+
+            const li = document.createElement('li');
+            li.className =
+              'px-4 sm:px-6 py-4 md:py-3 grid grid-cols-1 md:grid-cols-[36px_minmax(220px,1.25fr)_198px_minmax(0,1fr)_40px] items-start md:items-center gap-3 md:gap-4';
+
+            const numWrap = document.createElement('div');
+            numWrap.className = 'flex items-center justify-between md:contents';
+
+            const numSpan = document.createElement('span');
+            numSpan.className =
+              'font-mono text-xs text-[#64748B] tabular-nums md:text-right md:pr-1';
+            numSpan.textContent = String(index + 1).padStart(2, '0');
+            numWrap.appendChild(numSpan);
+
+            const mobileRemoveBtn = document.createElement('button');
+            mobileRemoveBtn.type = 'button';
+            mobileRemoveBtn.disabled = isSingleEmpty;
+            mobileRemoveBtn.setAttribute('data-remove-row', row.id);
+            mobileRemoveBtn.setAttribute(
+              'aria-label',
+              state.draftRows.length > 1
+                ? 'Hapus baris ' + (index + 1)
+                : 'Kosongkan baris'
+            );
+            mobileRemoveBtn.className =
+              'md:hidden inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-md text-[#64748B] hover:text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#64748B] disabled:cursor-not-allowed transition-colors cursor-pointer';
+            mobileRemoveBtn.appendChild(createTrashIcon());
+            mobileRemoveBtn.addEventListener('click', function () {
+              handleRemoveRow(row.id);
+            });
+            numWrap.appendChild(mobileRemoveBtn);
+            li.appendChild(numWrap);
+
+            const selectWrap = document.createElement('div');
+            selectWrap.className = 'w-full relative';
+
+            const selectLabel = document.createElement('label');
+            selectLabel.setAttribute('for', 'nama-' + row.id);
+            selectLabel.className = 'sr-only';
+            selectLabel.textContent = 'Nama siswa baris ' + (index + 1);
+            selectWrap.appendChild(selectLabel);
+
+            const selectEl = document.createElement('select');
+            selectEl.id = 'nama-' + row.id;
+            selectEl.className =
+              'w-full appearance-none min-h-[40px] md:min-h-[38px] pl-3 pr-9 py-2 text-sm text-[#141A21] bg-white border border-[#CBD2D9] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C5C]/25 focus:border-[#0F5C5C] transition-colors';
+
+            const placeholderOption = document.createElement('option');
+            placeholderOption.value = '';
+            placeholderOption.textContent = 'Pilih nama siswa...';
+            selectEl.appendChild(placeholderOption);
+
+            classStudents.forEach(function (student) {
+              const option = document.createElement('option');
+              option.value = student.nama;
+              const alreadyPicked =
+                selectedNames.has(student.nama) && row.nama !== student.nama;
+              option.disabled = alreadyPicked;
+              option.selected = row.nama === student.nama;
+              option.textContent =
+                student.nama + (alreadyPicked ? ' (sudah dipilih)' : '');
+              selectEl.appendChild(option);
+            });
+
+            selectEl.addEventListener('change', function (event) {
+              handleStudentChange(row.id, event.target.value);
+            });
+            selectWrap.appendChild(selectEl);
+            selectWrap.appendChild(createChevronIcon());
+            li.appendChild(selectWrap);
+
+            const statusGroup = document.createElement('div');
+            statusGroup.setAttribute('role', 'group');
+            statusGroup.setAttribute(
+              'aria-label',
+              'Status kehadiran baris ' + (index + 1)
+            );
+            statusGroup.className =
+              'grid grid-cols-3 gap-1 p-1 bg-[#F1F5F9] rounded-lg w-full md:w-[198px]';
+
+            STATUS_OPTIONS.forEach(function (option) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.setAttribute('data-status-row', row.id);
+              btn.setAttribute('data-status-value', option);
+              btn.setAttribute('aria-pressed', String(row.status === option));
+              btn.className = getStatusButtonClass(option, row.status === option);
+              btn.textContent = option;
+              btn.addEventListener('click', function () {
+                handleStatusChange(row.id, option);
+              });
+              statusGroup.appendChild(btn);
+            });
+            li.appendChild(statusGroup);
+
+            const ketWrap = document.createElement('div');
+            ketWrap.className = 'w-full';
+
+            const ketLabel = document.createElement('label');
+            ketLabel.setAttribute('for', 'ket-' + row.id);
+            ketLabel.className = 'sr-only';
+            ketLabel.textContent = 'Keterangan baris ' + (index + 1);
+            ketWrap.appendChild(ketLabel);
+
+            const ketInput = document.createElement('input');
+            ketInput.id = 'ket-' + row.id;
+            ketInput.type = 'text';
+            ketInput.value = row.keterangan;
+            ketInput.placeholder = 'Keterangan (opsional)';
+            ketInput.className =
+              'w-full min-h-[40px] md:min-h-[38px] px-3 py-1.5 text-sm text-[#141A21] placeholder:text-[#94A3B8] bg-white border border-[#D9E0E6] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F5C5C]/25 focus:border-[#0F5C5C] transition-colors';
+            ketInput.addEventListener('input', function (event) {
+              handleKeteranganChange(row.id, event.target.value);
+            });
+            ketWrap.appendChild(ketInput);
+            li.appendChild(ketWrap);
+
+            const desktopRemoveWrap = document.createElement('div');
+            desktopRemoveWrap.className = 'hidden md:flex justify-center';
+            const desktopRemoveBtn = document.createElement('button');
+            desktopRemoveBtn.type = 'button';
+            desktopRemoveBtn.disabled = isSingleEmpty;
+            desktopRemoveBtn.setAttribute('data-remove-row', row.id);
+            desktopRemoveBtn.setAttribute(
+              'aria-label',
+              state.draftRows.length > 1
+                ? 'Hapus baris ' + (index + 1)
+                : 'Kosongkan baris'
+            );
+            desktopRemoveBtn.className =
+              'inline-flex items-center justify-center w-9 h-9 rounded-md text-[#64748B] hover:text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#64748B] disabled:cursor-not-allowed transition-colors cursor-pointer';
+            desktopRemoveBtn.appendChild(createTrashIcon());
+            desktopRemoveBtn.addEventListener('click', function () {
+              handleRemoveRow(row.id);
+            });
+            desktopRemoveWrap.appendChild(desktopRemoveBtn);
+            li.appendChild(desktopRemoveWrap);
+
+            list.appendChild(li);
+          });
+
+          container.appendChild(list);
+
+          const toolbar = document.createElement('div');
+          toolbar.className =
+            'px-4 sm:px-6 py-3 border-t border-[#EEF1F5] flex items-center justify-between gap-4';
+
+          const addBtn = document.createElement('button');
+          addBtn.id = 'btn-add-row';
+          addBtn.type = 'button';
+          addBtn.disabled =
+            state.isLoading ||
+            classStudents.length === 0 ||
+            state.draftRows.length >= classStudents.length;
+          addBtn.className =
+            'inline-flex items-center gap-1.5 px-3 min-h-[38px] py-1.5 text-xs sm:text-sm font-medium text-[#0F5C5C] bg-white border border-[#CBD2D9] rounded-md hover:border-[#0F5C5C]/50 hover:bg-[#0F5C5C]/5 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+          addBtn.appendChild(createPlusIcon());
+          const addLabel = document.createElement('span');
+          addLabel.textContent = 'Tambah Siswa';
+          addBtn.appendChild(addLabel);
+          addBtn.addEventListener('click', handleAddRow);
+
+          const countSpan = document.createElement('span');
+          countSpan.id = 'selected-count-label';
+          countSpan.className =
+            'text-xs text-[#52606D] tabular-nums whitespace-nowrap';
+          countSpan.textContent = getValidDraftRows().length + ' siswa dipilih';
+
+          toolbar.appendChild(addBtn);
+          toolbar.appendChild(countSpan);
+          container.appendChild(toolbar);
+        }
+
+        function renderHistory() {
+          const container = els.historyBody;
+          container.textContent = '';
+
+          if (state.isLoading) {
+            els.historyCount.classList.add('hidden');
+            const skeletonWrap = document.createElement('div');
+            skeletonWrap.className = 'divide-y divide-[#EEF1F5] animate-pulse';
+            skeletonWrap.setAttribute('aria-busy', 'true');
+
+            for (let i = 0; i < 4; i += 1) {
+              const row = document.createElement('div');
+              row.className = 'px-6 py-3.5 flex items-center gap-6';
+              ['h-4 w-6 bg-[#E2E6EC] rounded', 'h-4 w-24 bg-[#E2E6EC] rounded', 'h-4 w-20 bg-[#EEF1F5] rounded', 'h-4 flex-1 bg-[#E2E6EC] rounded', 'h-4 w-16 bg-[#EEF1F5] rounded'].forEach(
+                function (cls) {
+                  const bar = document.createElement('div');
+                  bar.className = cls;
+                  row.appendChild(bar);
+                }
+              );
+              skeletonWrap.appendChild(row);
+            }
+
+            container.appendChild(skeletonWrap);
+            return;
+          }
+
+          const filtered = getFilteredHistory();
+          els.historyCount.classList.remove('hidden');
+          els.historyCount.textContent = filtered.length + ' catatan';
+
+          if (filtered.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'px-4 sm:px-6 py-12 text-center';
+
+            const title = document.createElement('p');
+            title.className = 'text-sm font-medium text-[#334155]';
+            title.textContent =
+              'Belum ada riwayat Izin, Sakit, atau Alpa' +
+              (state.selectedKelas ? ' untuk kelas ' + state.selectedKelas : '') +
+              '.';
+
+            const hint = document.createElement('p');
+            hint.className = 'mt-1 text-sm text-[#64748B]';
+            hint.textContent =
+              'Data yang disimpan melalui tombol Simpan Absen akan muncul di sini.';
+
+            empty.appendChild(title);
+            empty.appendChild(hint);
+            container.appendChild(empty);
+            return;
+          }
+
+          const hasTimestamp = filtered.some(function (row) {
+            return row.waktuInput !== '';
+          });
+
+          const scrollWrap = document.createElement('div');
+          scrollWrap.className = 'overflow-x-auto';
+
+          const table = document.createElement('table');
+          table.className = 'w-full text-sm text-left border-collapse';
+
+          const thead = document.createElement('thead');
+          const headTr = document.createElement('tr');
+          headTr.className =
+            'bg-[#F8FAFC] border-b border-[#E2E6EC] text-xs font-medium text-[#475569]';
+
+          const headers = [
+            { label: 'No', cls: 'py-3 pl-4 sm:pl-6 pr-3 w-12 text-right' },
+            { label: 'Tanggal', cls: 'py-3 px-3 whitespace-nowrap' },
+            { label: 'Kelas', cls: 'py-3 px-3 whitespace-nowrap' },
+            { label: 'Nama Siswa', cls: 'py-3 px-3 whitespace-nowrap' },
+            { label: 'Status', cls: 'py-3 px-3 whitespace-nowrap' },
+            { label: 'Keterangan', cls: 'py-3 px-3 whitespace-nowrap' },
+          ];
+          if (hasTimestamp) {
+            headers.push({
+              label: 'Waktu Input',
+              cls: 'py-3 pl-3 pr-4 sm:pr-6 whitespace-nowrap',
+            });
+          }
+
+          headers.forEach(function (spec) {
+            const th = document.createElement('th');
+            th.setAttribute('scope', 'col');
+            th.className = spec.cls;
+            th.textContent = spec.label;
+            headTr.appendChild(th);
+          });
+          thead.appendChild(headTr);
+          table.appendChild(thead);
+
+          const tbody = document.createElement('tbody');
+          tbody.className = 'divide-y divide-[#EEF1F5]';
+
+          filtered.forEach(function (row, index) {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-[#FAFBFD] transition-colors';
+
+            const tdNo = document.createElement('td');
+            tdNo.className =
+              'py-3 pl-4 sm:pl-6 pr-3 font-mono text-xs text-[#64748B] tabular-nums text-right';
+            tdNo.textContent = String(index + 1);
+
+            const tdTanggal = document.createElement('td');
+            tdTanggal.className =
+              'py-3 px-3 text-[#334155] tabular-nums whitespace-nowrap';
+            tdTanggal.textContent = formatDateDisplay(row.tanggal);
+
+            const tdKelas = document.createElement('td');
+            tdKelas.className = 'py-3 px-3 text-[#334155] whitespace-nowrap';
+            tdKelas.textContent = row.kelas || '-';
+
+            const tdNama = document.createElement('td');
+            tdNama.className =
+              'py-3 px-3 font-medium text-[#141A21] whitespace-nowrap';
+            tdNama.textContent = row.nama || '-';
+
+            const tdStatus = document.createElement('td');
+            tdStatus.className =
+              'py-3 px-3 font-medium whitespace-nowrap ' +
+              getHistoryStatusTextClass(row.status);
+            tdStatus.textContent = row.status || '-';
+
+            const tdKet = document.createElement('td');
+            tdKet.className = 'py-3 px-3 text-[#52606D] min-w-[160px]';
+            tdKet.textContent = row.keterangan || '-';
+
+            tr.appendChild(tdNo);
+            tr.appendChild(tdTanggal);
+            tr.appendChild(tdKelas);
+            tr.appendChild(tdNama);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdKet);
+
+            if (hasTimestamp) {
+              const tdWaktu = document.createElement('td');
+              tdWaktu.className =
+                'py-3 pl-3 pr-4 sm:pr-6 font-mono text-xs text-[#64748B] tabular-nums whitespace-nowrap';
+              tdWaktu.textContent = formatTimestampDisplay(row.waktuInput);
+              tr.appendChild(tdWaktu);
+            }
+
+            tbody.appendChild(tr);
+          });
+
+          table.appendChild(tbody);
+          scrollWrap.appendChild(table);
+          container.appendChild(scrollWrap);
+        }
+
+        function renderAll() {
+          renderKelasFilter();
+          renderFormBody();
+          renderHistory();
+          renderControlsState();
+        }
+
+        function handleStudentChange(rowId, nama) {
+          state.saveMessage = null;
+          state.draftRows = state.draftRows.map(function (row) {
+            return row.id === rowId ? Object.assign({}, row, { nama: nama }) : row;
+          });
+          syncStudentDropdownOptions();
+          syncRowRemoveButtons();
+          renderControlsState();
+        }
+
+        function handleStatusChange(rowId, status) {
+          state.saveMessage = null;
+          state.draftRows = state.draftRows.map(function (row) {
+            return row.id === rowId
+              ? Object.assign({}, row, { status: status })
+              : row;
+          });
+          const buttons = document.querySelectorAll(
+            '[data-status-row="' + rowId + '"]'
+          );
+          buttons.forEach(function (btn) {
+            const option = btn.getAttribute('data-status-value');
+            const active = option === status;
+            btn.setAttribute('aria-pressed', String(active));
+            btn.className = getStatusButtonClass(option, active);
+          });
+          syncRowRemoveButtons();
+          renderControlsState();
+        }
+
+        function handleKeteranganChange(rowId, keterangan) {
+          state.saveMessage = null;
+          state.draftRows = state.draftRows.map(function (row) {
+            return row.id === rowId
+              ? Object.assign({}, row, { keterangan: keterangan })
+              : row;
+          });
+          syncRowRemoveButtons();
+          renderControlsState();
+        }
+
+        function handleAddRow() {
+          const classStudents = getClassStudents();
+          if (
+            state.isLoading ||
+            classStudents.length === 0 ||
+            state.draftRows.length >= classStudents.length
+          ) {
+            return;
+          }
+          state.saveMessage = null;
+          state.draftRows = state.draftRows.concat([createEmptyRow()]);
+          renderFormBody();
+          renderControlsState();
+        }
+
+        function handleRemoveRow(rowId) {
+          state.saveMessage = null;
+          if (state.draftRows.length <= 1) {
+            state.draftRows = [createEmptyRow()];
+          } else {
+            state.draftRows = state.draftRows.filter(function (row) {
+              return row.id !== rowId;
+            });
+          }
+          renderFormBody();
+          renderControlsState();
+        }
+
+        async function fetchDatabase(preserveSelection) {
+          try {
+            if (!preserveSelection) {
+              state.isLoading = true;
+            }
+            state.loadError = null;
+            renderAll();
+
+            const response = await fetch(GAS_API_URL, {
+              method: 'GET',
+              cache: 'no-store',
+            });
+
+            if (!response.ok) {
+              throw new Error(
+                'Gagal memuat data (status ' + response.status + ').'
+              );
+            }
+
+            const data = await response.json();
+
+            const parsedStudents = Array.isArray(data && data.siswa)
+              ? data.siswa
+                  .slice(1)
+                  .map(function (row, index) {
+                    const kelas = toCleanString(row && row[0]);
+                    const nama = toCleanString(row && row[1]);
+                    return {
+                      id: kelas + '__' + nama + '__' + index,
+                      kelas: kelas,
+                      nama: nama,
+                    };
+                  })
+                  .filter(function (item) {
+                    return item.kelas !== '' && item.nama !== '';
+                  })
+              : [];
+
+            const parsedHistory = Array.isArray(data && data.absensi)
+              ? data.absensi
+                  .slice(1)
+                  .map(function (row, index) {
+                    return {
+                      id: 'history-' + index,
+                      kelas: toCleanString(row && row[0]),
+                      tanggal: toCleanString(row && row[1]),
+                      nama: toCleanString(row && row[2]),
+                      status: toCleanString(row && row[3]),
+                      keterangan: toCleanString(row && row[4]),
+                      waktuInput: toCleanString(row && row[5]),
+                    };
+                  })
+                  .filter(function (item) {
+                    return (
+                      item.nama !== '' || item.kelas !== '' || item.tanggal !== ''
+                    );
+                  })
+                  .reverse()
+              : [];
+
+            state.students = parsedStudents;
+            state.history = parsedHistory;
+
+            const classList = getClassList();
+            if (
+              preserveSelection &&
+              state.selectedKelas &&
+              classList.indexOf(state.selectedKelas) !== -1
+            ) {
+              // Pertahankan pilihan kelas aktif
+            } else {
+              state.selectedKelas = classList[0] || '';
+            }
+          } catch (error) {
+            state.loadError =
+              error instanceof Error
+                ? error.message
+                : 'Terjadi kesalahan saat memuat data dari server.';
+          } finally {
+            state.isLoading = false;
+            renderAll();
+          }
+        }
+
+        async function handleSave() {
+          if (!canSaveNow()) return;
+
+          const payload = getValidDraftRows().map(function (row) {
+            return {
+              kelas: state.selectedKelas,
+              tanggal: state.selectedTanggal,
+              nama: row.nama,
+              status: row.status,
+              keterangan: row.keterangan.trim(),
+            };
+          });
+
+          try {
+            state.isSaving = true;
+            state.saveMessage = null;
+            renderControlsState();
+
+            await fetch(GAS_API_URL, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: {
+                'Content-Type': 'text/plain;charset=utf-8',
+              },
+              body: JSON.stringify(payload),
+            });
+
+            state.saveMessage = {
+              type: 'success',
+              text:
+                payload.length +
+                ' data siswa tidak hadir kelas ' +
+                state.selectedKelas +
+                ' telah dikirim.',
+            };
+            state.draftRows = [createEmptyRow()];
+            renderFormBody();
+
+            window.setTimeout(function () {
+              void fetchDatabase(true);
+            }, 1200);
+          } catch (err) {
+            state.saveMessage = {
+              type: 'error',
+              text: 'Gagal mengirim data absensi. Periksa koneksi internet dan coba lagi.',
+            };
+          } finally {
+            state.isSaving = false;
+            renderControlsState();
+          }
+        }
+
+        els.tanggalInput.value = state.selectedTanggal;
+
+        els.kelasSelect.addEventListener('change', function (event) {
+          state.selectedKelas = event.target.value;
+          state.draftRows = [createEmptyRow()];
+          state.saveMessage = null;
+          renderFormBody();
+          renderHistory();
+          renderControlsState();
+        });
+
+        els.tanggalInput.addEventListener('change', function (event) {
+          state.selectedTanggal = event.target.value;
+          state.saveMessage = null;
+          renderControlsState();
+        });
+
+        els.btnSaveHeader.addEventListener('click', function () {
+          void handleSave();
+        });
+
+        els.btnSaveFooter.addEventListener('click', function () {
+          void handleSave();
+        });
+
+        void fetchDatabase(false);
+      })();
+    </script>
+  </body>
+</html>
