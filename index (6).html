@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Absen dan Poin Wali Kelas — SMK Negeri 1 Murung Pudak</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#F7F8FA',
+            surface: '#FFFFFF',
+            borderline: '#E2E6EC',
+            primary: '#0F5C5C',
+            'primary-dark': '#0B4747',
+            ink: '#111827',
+            muted: '#5B6472',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: #F7F8FA;
+      color: #111827;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-canvas text-ink antialiased">
+
+  <!-- Global Inline Toast -->
+  <div id="toast-box" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-lg border px-4 py-3 text-sm font-medium shadow-lg transition-all"></div>
+
+  <!-- VIEW 1: COVER -->
+  <section id="view-cover" class="flex min-h-screen items-center justify-center px-6 py-12">
+    <div class="w-full max-w-lg rounded-2xl border border-borderline bg-surface p-8 text-center shadow-sm sm:p-10">
+      <div class="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-2xl border border-borderline bg-canvas p-2.5">
+        <img src="logo.png" alt="Logo SMK Negeri 1 Murung Pudak" class="h-full w-full object-contain" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+        <svg viewBox="0 0 100 100" class="hidden h-full w-full" aria-label="Lambang SMK Negeri 1 Murung Pudak">
+          <path d="M50 6 L88 22 V52 C88 73 72 88 50 95 C28 88 12 73 12 52 V22 Z" fill="#0F5C5C" stroke="#0B4747" stroke-width="3" />
+          <path d="M50 14 L80 27 V51 C80 68 67 80 50 86 C33 80 20 68 20 51 V27 Z" fill="none" stroke="#D1FAE5" stroke-width="2" />
+          <polygon points="50,24 55,36 68,36 57,44 61,56 50,48 39,56 43,44 32,36 45,36" fill="#FDE68A" />
+          <path d="M32 63 Q50 56 68 63 L68 74 Q50 68 32 74 Z" fill="#FFFFFF" />
+          <line x1="50" y1="60" x2="50" y2="71" stroke="#0F5C5C" stroke-width="2" />
+          <text x="50" y="83" text-anchor="middle" fill="#FFFFFF" font-size="8.5" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">SMKN 1 MP</text>
+        </svg>
+      </div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-primary">SMK Negeri 1 Murung Pudak</p>
+      <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Rekap Absen dan Poin Wali Kelas</h1>
+      <p class="mt-3 text-sm leading-relaxed text-muted">
+        Pencatatan kehadiran siswa (Izin, Sakit, Alpa) dan pelanggaran tata tertib yang terhubung langsung ke Google Sheet sekolah.
+      </p>
+      <div class="mt-8">
+        <button id="btn-cover-enter" type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark sm:w-auto">
+          <span>Masuk</span>
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: LOGIN -->
+  <section id="view-login" class="hidden min-h-screen items-center justify-center px-6 py-12">
+    <div class="w-full max-w-md rounded-2xl border border-borderline bg-surface p-8 shadow-sm">
+      <div class="mb-6 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-primary">Akses Wali Kelas</p>
+          <h2 class="mt-1 text-xl font-bold text-ink">Masuk Akun Kelas</h2>
+        </div>
+        <button id="btn-login-back" type="button" class="text-xs font-semibold text-muted hover:text-ink">Kembali</button>
+      </div>
+
+      <div id="login-loading" class="mb-4 rounded-lg border border-borderline bg-canvas px-4 py-3 text-sm text-muted">
+        Memuat daftar akun kelas dari Google Sheet...
+      </div>
+
+      <div id="login-error" class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label for="login-class" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">Kelas</label>
+          <select id="login-class" required class="w-full rounded-lg border border-borderline bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            <option value="">-- Memuat Kelas --</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="login-password" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted">Password Kelas</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Masukkan password kelas" class="w-full rounded-lg border border-borderline bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+        </div>
+
+        <button id="btn-login-submit" type="submit" class="mt-2 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60">
+          Masuk
+        </button>
+      </form>
+
+      <div class="mt-5 text-center">
+        <button id="btn-login-retry" type="button" class="text-xs font-semibold text-primary hover:underline">
+          Muat Ulang Data Akun
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: MENU -->
+  <section id="view-menu" class="hidden min-h-screen px-6 py-10">
+    <div class="mx-auto max-w-3xl">
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-borderline pb-5">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-primary">SMK Negeri 1 Murung Pudak</p>
+          <h2 class="mt-1 text-2xl font-bold text-ink">Kelas <span id="menu-class-name"></span></h2>
+        </div>
+        <button id="btn-logout-menu" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-borderline bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-canvas">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+          <span>Keluar</span>
+        </button>
+      </header>
+
+      <div class="mt-8 grid gap-5 sm:grid-cols-2">
+        <button id="btn-open-absensi" type="button" class="group rounded-xl border border-borderline bg-surface p-6 text-left shadow-sm transition hover:border-primary hover:shadow-md">
+          <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+          </div>
+          <h3 class="text-lg font-bold text-ink group-hover:text-primary">Absensi</h3>
+          <p class="mt-1.5 text-sm text-muted">Catat siswa Izin, Sakit, atau Alpa serta unduh rekap mingguan dan bulanan PDF.</p>
+        </button>
+
+        <button id="btn-open-poin" type="button" class="group rounded-xl border border-borderline bg-surface p-6 text-left shadow-sm transition hover:border-primary hover:shadow-md">
+          <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+          </div>
+          <h3 class="text-lg font-bold text-ink group-hover:text-primary">Poin</h3>
+          <p class="mt-1.5 text-sm text-muted">Catat pelanggaran tata tertib (44 pasal), tandai sanksi, dan unduh rekap PDF.</p>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: ABSENSI -->
+  <section id="view-absensi" class="hidden min-h-screen px-4 py-6 sm:px-6">
+    <div class="mx-auto max-w-6xl space-y-6">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-borderline pb-4">
+        <div class="flex items-center gap-3">
+          <button type="button" data-back-menu class="rounded-lg border border-borderline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Menu</button>
+          <div>
+            <h2 class="text-lg font-bold text-ink">Absensi Siswa</h2>
+            <p class="text-xs font-medium text-muted">Kelas Aktif: <span id="absensi-class-name" class="font-semibold text-primary"></span></p>
+          </div>
+        </div>
+        <button type="button" data-logout class="rounded-lg border border-borderline bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Keluar</button>
+      </header>
+
+      <!-- Form Input Absensi -->
+      <div class="rounded-xl border border-borderline bg-surface p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <label for="absensi-date" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">Tanggal</label>
+            <input id="absensi-date" type="date" class="rounded-lg border border-borderline bg-white px-3 py-2 text-sm tabular-nums text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-absensi-add-row" type="button" class="rounded-lg border border-primary/40 bg-white px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/5">+ Tambah Baris</button>
+            <button id="btn-absensi-save" type="button" class="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-dark disabled:opacity-60">Simpan Absen</button>
+          </div>
+        </div>
+
+        <p class="mb-3 text-xs text-muted">Catatan: Hanya siswa yang <strong>Izin</strong>, <strong>Sakit</strong>, atau <strong>Alpa</strong> yang diinput dan disimpan.</p>
+
+        <div id="absensi-rows" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Riwayat Daftar Absensi -->
+      <div class="rounded-xl border border-borderline bg-surface p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-ink">Riwayat Daftar Absensi</h3>
+            <p class="text-xs text-muted">Tabel layar khusus menampilkan Izin, Sakit, dan Alpa. Gunakan durasi tanggal untuk mengunduh PDF.</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-2">
+            <div>
+              <label for="absensi-pdf-start" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted">Dari Tanggal</label>
+              <input id="absensi-pdf-start" type="date" class="rounded-lg border border-borderline bg-white px-2.5 py-1.5 text-xs tabular-nums text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            </div>
+            <div>
+              <label for="absensi-pdf-end" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted">Sampai Tanggal</label>
+              <input id="absensi-pdf-end" type="date" class="rounded-lg border border-borderline bg-white px-2.5 py-1.5 text-xs tabular-nums text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            </div>
+            <button id="btn-absensi-refresh" type="button" class="rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Segarkan</button>
+            <button id="btn-absensi-pdf-lengkap" type="button" class="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-dark">Rekap Lengkap (PDF)</button>
+            <button id="btn-absensi-pdf-isa" type="button" class="rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Rekap I/S/A (PDF)</button>
+          </div>
+        </div>
+
+        <div id="absensi-history-note" class="mb-3 hidden rounded-lg border border-borderline bg-canvas px-3.5 py-2.5 text-xs text-muted"></div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-borderline bg-canvas text-xs font-semibold uppercase tracking-wider text-muted">
+                <th class="px-3 py-2.5">No</th>
+                <th class="px-3 py-2.5">Tanggal</th>
+                <th class="px-3 py-2.5">Nama Siswa</th>
+                <th class="px-3 py-2.5">Status</th>
+                <th class="px-3 py-2.5">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="absensi-history-body" class="divide-y divide-borderline"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: POIN -->
+  <section id="view-poin" class="hidden min-h-screen px-4 py-6 sm:px-6">
+    <div class="mx-auto max-w-[1400px] space-y-6">
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-borderline pb-4">
+        <div class="flex items-center gap-3">
+          <button type="button" data-back-menu class="rounded-lg border border-borderline bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Menu</button>
+          <div>
+            <h2 class="text-lg font-bold text-ink">Poin Pelanggaran Tata Tertib</h2>
+            <p class="text-xs font-medium text-muted">Kelas Aktif: <span id="poin-class-name" class="font-semibold text-primary"></span></p>
+          </div>
+        </div>
+        <button type="button" data-logout class="rounded-lg border border-borderline bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Keluar</button>
+      </header>
+
+      <!-- Form Input Poin -->
+      <div class="rounded-xl border border-borderline bg-surface p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <label for="poin-date" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">Tanggal</label>
+            <input id="poin-date" type="date" class="rounded-lg border border-borderline bg-white px-3 py-2 text-sm tabular-nums text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-poin-add-row" type="button" class="rounded-lg border border-primary/40 bg-white px-3.5 py-2 text-xs font-semibold text-primary hover:bg-primary/5">+ Tambah Baris</button>
+            <button id="btn-poin-save" type="button" class="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-dark disabled:opacity-60">Simpan Poin</button>
+          </div>
+        </div>
+
+        <div id="poin-rows" class="space-y-3"></div>
+      </div>
+
+      <!-- Riwayat Pelanggaran Poin (9 kolom identik dengan Google Sheet PoinPelanggaran) -->
+      <div class="rounded-xl border border-borderline bg-surface p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-ink">Riwayat Pelanggaran Poin</h3>
+            <p class="text-xs text-muted">Sinkron langsung dengan sheet <span class="font-mono">PoinPelanggaran</span> (9 kolom). Jika baris dihapus di Google Sheet, klik Segarkan.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-poin-refresh" type="button" class="rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Segarkan</button>
+            <button id="btn-poin-pdf-week" type="button" class="rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Rekap Perpekan (PDF)</button>
+            <button id="btn-poin-pdf-month" type="button" class="rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas">Rekap Perbulan (PDF)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-borderline bg-canvas text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <th class="px-3 py-2.5">No</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Kelas</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Tanggal</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">Nama Siswa</th>
+                <th class="px-3 py-2.5 min-w-[220px]">Pelanggaran</th>
+                <th class="px-3 py-2.5 min-w-[170px]">Kategori &amp; Sanksi</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">Poin</th>
+                <th class="px-3 py-2.5 min-w-[130px]">Keterangan</th>
+                <th class="px-3 py-2.5 min-w-[165px]">Status Sanksi</th>
+                <th class="px-3 py-2.5 min-w-[180px]">Respon</th>
+              </tr>
+            </thead>
+            <tbody id="poin-history-body" class="divide-y divide-borderline"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const GAS_URL = 'https://script.google.com/macros/s/AKfycbzmjdhGnv-F2I90zTEeaebXhUQZDAnVQFOjp72WLZSKare7waDdm4ANoLNwRlE4jyr4mA/exec';
+      const SESSION_KEY = 'smkn1mp_logged_class';
+      const STALE_BACKUP_KEY = 'smkn1mp_poin_backup_v1';
+
+      // Hapus cache/backup lama agar Google Sheet selalu menjadi satu-satunya sumber data
+      try { localStorage.removeItem(STALE_BACKUP_KEY); } catch (_) {}
+
+      // 44 Pasal Tata Tertib Siswa SMKN 1 Murung Pudak (Tata_Tertib_Siswa_2026)
+      const RULES = [
+        // Ringan (1-18)
+        { no: 1, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 2, nama: 'Makan / minum dalam kelas pada saat PBM berlangsung' },
+        { no: 2, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 3, nama: 'Penggunaan sendal di luar waktu berwudhu' },
+        { no: 3, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Terlambat masuk kelas pada saat KBM berlangsung' },
+        { no: 4, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Membuang sampah tidak pada tempatnya' },
+        { no: 5, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Membuat masalah/menggunakan HP untuk ngegame pada saat KBM berlangsung/pada saat PKL' },
+        { no: 6, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Meninggalkan alat-alat tulis, buku pelajaran dan perlengkapan ibadah di dalam kelas' },
+        { no: 7, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Tidak ikut upacara/Pramuka/Jumat (bersih, sehat, takwa, kreasi dll) dalam kegiatan atas nama sekolah' },
+        { no: 8, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Menggunakan assesoris yang tidak sepatutnya (selain atribut sekolah)' },
+        { no: 9, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Tidak masuk sekolah tanpa keterangan (alpa) termasuk pada saat Praktik Kerja Lapangan (PKL)' },
+        { no: 10, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 5, nama: 'Menggunakan knalpot tanpa filter' },
+        { no: 11, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Mengotori merusak benda milik sekolah/orang lain/corat-coret dinding dan fasilitas' },
+        { no: 12, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Menerima tamu di luar pagar tanpa ijin piket' },
+        { no: 13, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Izin keluar sekolah melebihi dari waktu yang ditentukan' },
+        { no: 14, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Memakai pakaian sekolah dan atribut yang tidak sesuai dengan ketentuan' },
+        { no: 15, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Tidak memakai atribut yang tidak sesuai dengan ketentuan' },
+        { no: 16, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Rambut panjang (laki-laki)/berkuku panjang/menggunakan make up secara berlebihan' },
+        { no: 17, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 10, nama: 'Bermain kartu (Uno, Remi, Domino dll) di lingkungan sekolah' },
+        { no: 18, kategori: 'Ringan', sanksi: 'Peringatan ke-1', poin: 15, nama: 'Rambut di cat selain warna hitam' },
+        // Sedang (19-24)
+        { no: 19, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 15, nama: 'Bergandengan tangan secara sengaja dengan lawan jenis' },
+        { no: 20, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 20, nama: 'Keluar lingkungan sekolah/kelas tanpa izin guru mata diklat/guru piket saat PBM berlangsung' },
+        { no: 21, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 20, nama: 'Keluar tidak melewati pintu gerbang/loncat pagar' },
+        { no: 22, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 25, nama: 'Membawa rokok kedalam lingkungan sekolah' },
+        { no: 23, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 25, nama: 'Mengancam yang sifatnya mengajak berkelahi' },
+        { no: 24, kategori: 'Sedang', sanksi: 'Peringatan ke-2 / surat pemanggilan orang tua ke-1 & ke-2', poin: 30, nama: 'Berpelukan saat berboncengan di lingkungan sekolah maupun diluar sekolah' },
+        // Berat (25-44)
+        { no: 25, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 35, nama: 'Tidak menyelesaikan kegiatan belajar dan Praktik Kerja Lapangan (PKL) sesuai prosedur yang ada baik di dalam sekolah maupun di luar sekolah' },
+        { no: 26, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 35, nama: 'Tidak melaksanakan ibadah di sekolah (sholat berjemaah dan ibadah lainnya)' },
+        { no: 27, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 35, nama: 'Membawa obat-obatan tertentu secara berlebihan dipergunakan tidak sesuai dosis (komik, dekstro)' },
+        { no: 28, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 35, nama: 'Memalsukan tanda tangan orang tua/wali, kepala sekolah, guru piket, pembimbing lapangan PKL atas surat ijin tidak masuk dll' },
+        { no: 29, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 40, nama: 'Membuat dan menyebarluaskan foto atau video membuat jelek citra sekolah' },
+        { no: 30, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 40, nama: 'Memberi keterangan palsu/berbohong' },
+        { no: 31, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 40, nama: 'Bermain kartu, judi online dengan taruhan' },
+        { no: 32, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 40, nama: 'Merokok dalam lingkungan/diluar sekolah dengan seragam sekolah' },
+        { no: 33, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 40, nama: 'Berbicara kasar/tidak sopan/bertindak brutal kepada guru, karyawan dan pimpinan sekolah' },
+        { no: 34, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Membuat dan menyebarluaskan foto/video porno dengan sengaja' },
+        { no: 35, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Berkelahi/tawuran di dalam dan di luar lingkungan sekolah (dipisah)' },
+        { no: 36, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Membawa senjata tajam ke lingkungan sekolah' },
+        { no: 37, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Pemerasan atau pemalakan di dalam atau di luar lingkungan sekolah' },
+        { no: 38, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Melakukan tindakan bullying di dalam atau di luar lingkungan sekolah' },
+        { no: 39, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 50, nama: 'Berciuman dengan lawan jenis dan atau sesama jenis' },
+        { no: 40, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 75, nama: 'Mencuri barang milik orang lain baik di dalam atau di luar lingkungan sekolah' },
+        { no: 41, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 100, nama: 'Terlibat tindakan prostitusi dan asusila baik secara online maupun offline' },
+        { no: 42, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 100, nama: 'Terlibat pergaulan bebas dengan segala akibatnya' },
+        { no: 43, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 100, nama: 'Menggunakan dan memperjualbelikan miras / NAPZA' },
+        { no: 44, kategori: 'Berat', sanksi: 'Peringatan ke-3 (Pembinaan oleh Orang Tua / Wali)', poin: 100, nama: 'Melakukan tindakan kriminal dan sudah diproses oleh pihak yang berwajib' }
+      ];
+
+      // State
+      let state = {
+        akun: [],       // [{ kelas, password }]
+        siswa: [],      // [{ kelas, nama }]
+        absensi: [],    // raw rows (excluding header)
+        poin: [],       // parsed rows with sheetRow
+        loggedClass: '',
+        absensiFormRows: [],
+        poinFormRows: [],
+        loading: false,
+        toastTimer: null
+      };
+
+      // Helpers
+      function normalizeClassKey(v) {
+        return String(v || '').trim().toLowerCase();
+      }
+
+      function getLocalToday() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function formatLocalTimestamp() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi;
+      }
+
+      function parseToYMD(val) {
+        if (!val) return '';
+        const s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (m) {
+          return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+        }
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          const y = parsed.getFullYear();
+          const mo = String(parsed.getMonth() + 1).padStart(2, '0');
+          const da = String(parsed.getDate()).padStart(2, '0');
+          return y + '-' + mo + '-' + da;
+        }
+        return '';
+      }
+
+      function formatDateDisplay(val) {
+        const ymd = parseToYMD(val);
+        if (!ymd) return String(val || '-');
+        const parts = ymd.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+      }
+
+      function getCurrentWeekRange() {
+        const now = new Date();
+        const day = now.getDay(); // 0=Sun, 1=Mon
+        const diffToMon = day === 0 ? -6 : 1 - day;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        const fmt = function (d) {
+          return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        };
+        return { start: fmt(mon), end: fmt(sun) };
+      }
+
+      function getCurrentMonthRange() {
+        const now = new Date();
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        const fmt = function (d) {
+          return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        };
+        return { start: fmt(first), end: fmt(last) };
+      }
+
+      function showToast(msg, type) {
+        const el = document.getElementById('toast-box');
+        el.textContent = msg;
+        el.className = 'fixed top-4 right-4 z-50 max-w-sm rounded-lg border px-4 py-3 text-sm font-medium shadow-lg transition-all';
+        if (type === 'error') {
+          el.classList.add('border-red-200', 'bg-red-50', 'text-red-800');
+        } else if (type === 'info') {
+          el.classList.add('border-borderline', 'bg-white', 'text-ink');
+        } else {
+          el.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
+        }
+        el.classList.remove('hidden');
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+          el.classList.add('hidden');
+        }, 3500);
+      }
+
+      function showView(viewId) {
+        ['view-cover', 'view-login', 'view-menu', 'view-absensi', 'view-poin'].forEach(function (id) {
+          const sec = document.getElementById(id);
+          if (!sec) return;
+          if (id === viewId) {
+            sec.classList.remove('hidden');
+            if (id === 'view-cover' || id === 'view-login') sec.classList.add('flex');
+          } else {
+            sec.classList.add('hidden');
+            sec.classList.remove('flex');
+          }
+        });
+      }
+
+      function getClassStudents() {
+        const key = normalizeClassKey(state.loggedClass);
+        return state.siswa
+          .filter(function (s) { return normalizeClassKey(s.kelas) === key && s.nama; })
+          .map(function (s) { return s.nama; });
+      }
+
+      // Data Fetching
+      async function fetchAllData(showMessage) {
+        state.loading = true;
+        const loginLoading = document.getElementById('login-loading');
+        const loginError = document.getElementById('login-error');
+        if (loginLoading) loginLoading.classList.remove('hidden');
+        if (loginError) loginError.classList.add('hidden');
+
+        try {
+          const res = await fetch(GAS_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+
+          // Parse akun (skip header row, skip "PILIH KELAS", skip password kosong)
+          const rawAkun = Array.isArray(data.akun) ? data.akun : [];
+          state.akun = rawAkun.slice(1)
+            .map(function (r) {
+              return {
+                kelas: String(r && r[0] !== undefined ? r[0] : '').trim(),
+                password: String(r && r[1] !== undefined ? r[1] : '').trim()
+              };
+            })
+            .filter(function (a) {
+              return a.kelas && a.password && a.kelas.toUpperCase() !== 'PILIH KELAS';
+            });
+
+          // Parse siswa
+          const rawSiswa = Array.isArray(data.siswa) ? data.siswa : [];
+          state.siswa = rawSiswa.slice(1)
+            .map(function (r) {
+              return {
+                kelas: String(r && r[0] !== undefined ? r[0] : '').trim(),
+                nama: String(r && r[1] !== undefined ? r[1] : '').trim()
+              };
+            })
+            .filter(function (s) { return s.kelas && s.nama; });
+
+          // Parse absensi (skip header row)
+          const rawAbsensi = Array.isArray(data.absensi) ? data.absensi : [];
+          state.absensi = rawAbsensi.slice(1)
+            .filter(function (r) { return Array.isArray(r) && (r[0] || r[1] || r[2]); })
+            .map(function (r) {
+              return {
+                kelas: String(r[0] || '').trim(),
+                tanggal: String(r[1] || '').trim(),
+                nama: String(r[2] || '').trim(),
+                status: String(r[3] || '').trim(),
+                keterangan: String(r[4] || '').trim(),
+                waktuInput: String(r[5] || '').trim()
+              };
+            });
+
+          // Parse poin — satu sumber kebenaran langsung dari Google Sheet (9 kolom + sheetRow asli)
+          const rawPoin = Array.isArray(data.poin) ? data.poin : [];
+          const parsedPoin = [];
+          for (let i = 1; i < rawPoin.length; i++) {
+            const r = rawPoin[i];
+            if (!Array.isArray(r)) continue;
+            const kelas = String(r[0] || '').trim();
+            const tanggal = String(r[1] || '').trim();
+            const nama = String(r[2] || '').trim();
+            const pelanggaran = String(r[3] || '').trim();
+            if (!kelas && !nama && !pelanggaran) continue;
+            parsedPoin.push({
+              sheetRow: i + 1, // Baris 1-indexed di Google Sheet
+              kelas: kelas,
+              tanggal: tanggal,
+              nama: nama,
+              pelanggaran: pelanggaran,
+              kategoriSanksi: String(r[4] || '').trim(),
+              poin: Number(r[5]) || 0,
+              keterangan: String(r[6] || '').trim(),
+              statusSanksi: String(r[7] || '').trim() || 'Belum',
+              respon: String(r[8] || '').trim()
+            });
+          }
+          state.poin = parsedPoin;
+
+          populateLoginDropdown();
+          if (state.loggedClass) {
+            renderAbsensiRows();
+            renderAbsensiHistory();
+            renderPoinRows();
+            renderPoinHistory();
+          }
+          if (showMessage) showToast('Data berhasil disegarkan dari Google Sheet.', 'success');
+        } catch (err) {
+          if (loginError) {
+            loginError.textContent = 'Gagal memuat data dari Google Sheet. Periksa koneksi internet lalu coba lagi.';
+            loginError.classList.remove('hidden');
+          }
+          showToast('Gagal memuat data dari Google Sheet.', 'error');
+        } finally {
+          state.loading = false;
+          if (loginLoading) loginLoading.classList.add('hidden');
+        }
+      }
+
+      function populateLoginDropdown() {
+        const sel = document.getElementById('login-class');
+        sel.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = state.akun.length ? '-- Pilih Kelas --' : '-- Akun kelas belum tersedia --';
+        sel.appendChild(placeholder);
+
+        state.akun.forEach(function (a) {
+          const opt = document.createElement('option');
+          opt.value = a.kelas;
+          opt.textContent = a.kelas;
+          sel.appendChild(opt);
+        });
+      }
+
+      function setLoggedClass(kelas) {
+        state.loggedClass = kelas;
+        try {
+          if (kelas) sessionStorage.setItem(SESSION_KEY, kelas);
+          else sessionStorage.removeItem(SESSION_KEY);
+        } catch (_) {}
+
+        document.getElementById('menu-class-name').textContent = kelas;
+        document.getElementById('absensi-class-name').textContent = kelas;
+        document.getElementById('poin-class-name').textContent = kelas;
+      }
+
+      function logout() {
+        setLoggedClass('');
+        state.absensiFormRows = [];
+        state.poinFormRows = [];
+        document.getElementById('login-password').value = '';
+        showView('view-cover');
+      }
+
+      // ========================
+      // ABSENSI
+      // ========================
+      function initAbsensiModule() {
+        const today = getLocalToday();
+        const dateEl = document.getElementById('absensi-date');
+        if (!dateEl.value) dateEl.value = today;
+
+        const pdfStartEl = document.getElementById('absensi-pdf-start');
+        const pdfEndEl = document.getElementById('absensi-pdf-end');
+        if (pdfStartEl && !pdfStartEl.value) pdfStartEl.value = today.slice(0, 8) + '01';
+        if (pdfEndEl && !pdfEndEl.value) pdfEndEl.value = today;
+
+        if (!state.absensiFormRows.length) {
+          state.absensiFormRows = [{ nama: '', status: 'Izin', keterangan: '' }];
+        }
+        renderAbsensiRows();
+        renderAbsensiHistory();
+      }
+
+      function renderAbsensiRows() {
+        const container = document.getElementById('absensi-rows');
+        container.innerHTML = '';
+        const students = getClassStudents();
+
+        state.absensiFormRows.forEach(function (row, idx) {
+          const wrap = document.createElement('div');
+          wrap.className = 'grid grid-cols-1 gap-2 rounded-lg border border-borderline bg-canvas p-3 sm:grid-cols-12 sm:items-center';
+
+          // Nama Siswa (anti-duplikat)
+          const selCol = document.createElement('div');
+          selCol.className = 'sm:col-span-5';
+          const selStudent = document.createElement('select');
+          selStudent.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          const defOpt = document.createElement('option');
+          defOpt.value = '';
+          defOpt.textContent = '-- Pilih Nama Siswa --';
+          selStudent.appendChild(defOpt);
+
+          const chosenElsewhere = new Set(
+            state.absensiFormRows
+              .filter(function (_, i) { return i !== idx; })
+              .map(function (r) { return r.nama; })
+              .filter(Boolean)
+          );
+
+          students.forEach(function (nm) {
+            if (chosenElsewhere.has(nm) && nm !== row.nama) return;
+            const opt = document.createElement('option');
+            opt.value = nm;
+            opt.textContent = nm;
+            if (nm === row.nama) opt.selected = true;
+            selStudent.appendChild(opt);
+          });
+
+          selStudent.addEventListener('change', function (e) {
+            state.absensiFormRows[idx].nama = e.target.value;
+            renderAbsensiRows();
+          });
+          selCol.appendChild(selStudent);
+
+          // Status (Izin / Sakit / Alpa)
+          const stCol = document.createElement('div');
+          stCol.className = 'sm:col-span-2';
+          const selStatus = document.createElement('select');
+          selStatus.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          ['Izin', 'Sakit', 'Alpa'].forEach(function (st) {
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            if (st === row.status) opt.selected = true;
+            selStatus.appendChild(opt);
+          });
+          selStatus.addEventListener('change', function (e) {
+            state.absensiFormRows[idx].status = e.target.value;
+          });
+          stCol.appendChild(selStatus);
+
+          // Keterangan
+          const ketCol = document.createElement('div');
+          ketCol.className = 'sm:col-span-4';
+          const inpKet = document.createElement('input');
+          inpKet.type = 'text';
+          inpKet.placeholder = 'Keterangan (opsional)';
+          inpKet.value = row.keterangan;
+          inpKet.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          inpKet.addEventListener('input', function (e) {
+            state.absensiFormRows[idx].keterangan = e.target.value;
+          });
+          ketCol.appendChild(inpKet);
+
+          // Hapus baris
+          const actCol = document.createElement('div');
+          actCol.className = 'flex justify-end sm:col-span-1';
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.textContent = 'Hapus';
+          btnDel.className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50';
+          btnDel.addEventListener('click', function () {
+            if (state.absensiFormRows.length === 1) {
+              state.absensiFormRows[0] = { nama: '', status: 'Izin', keterangan: '' };
+            } else {
+              state.absensiFormRows.splice(idx, 1);
+            }
+            renderAbsensiRows();
+          });
+          actCol.appendChild(btnDel);
+
+          wrap.appendChild(selCol);
+          wrap.appendChild(stCol);
+          wrap.appendChild(ketCol);
+          wrap.appendChild(actCol);
+          container.appendChild(wrap);
+        });
+      }
+
+      async function saveAbsensi() {
+        const tanggal = document.getElementById('absensi-date').value || getLocalToday();
+        const valid = state.absensiFormRows.filter(function (r) {
+          return r.nama && ['Izin', 'Sakit', 'Alpa'].includes(r.status);
+        });
+
+        if (!valid.length) {
+          showToast('Pilih minimal 1 siswa untuk disimpan.', 'error');
+          return;
+        }
+
+        const btn = document.getElementById('btn-absensi-save');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const payload = {
+          tipe: 'absensi',
+          kelas: state.loggedClass,
+          tanggal: tanggal,
+          data: valid.map(function (r) {
+            return {
+              nama: r.nama,
+              status: r.status,
+              keterangan: r.keterangan.trim()
+            };
+          })
+        };
+
+        try {
+          await fetch(GAS_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+
+          // Optimistic append agar langsung terlihat sementara server memproses
+          const ts = formatLocalTimestamp();
+          valid.forEach(function (r) {
+            state.absensi.push({
+              kelas: state.loggedClass,
+              tanggal: tanggal,
+              nama: r.nama,
+              status: r.status,
+              keterangan: r.keterangan.trim(),
+              waktuInput: ts
+            });
+          });
+
+          state.absensiFormRows = [{ nama: '', status: 'Izin', keterangan: '' }];
+          renderAbsensiRows();
+          renderAbsensiHistory();
+          showToast('Absensi dikirim ke Google Sheet. Menyinkronkan...', 'success');
+
+          setTimeout(function () { fetchAllData(false); }, 1400);
+        } catch (err) {
+          showToast('Gagal mengirim absensi. Periksa koneksi internet.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Absen';
+        }
+      }
+
+      function normalizeAbsensiStatus(st) {
+        const s = String(st || '').trim().toLowerCase();
+        if (s === 'izin') return 'Izin';
+        if (s === 'sakit') return 'Sakit';
+        if (s === 'alpa' || s === 'alfa') return 'Alpa';
+        if (s === 'hadir') return 'Hadir';
+        return '';
+      }
+
+      function renderAbsensiHistory() {
+        const tbody = document.getElementById('absensi-history-body');
+        const noteEl = document.getElementById('absensi-history-note');
+        tbody.innerHTML = '';
+
+        const key = normalizeClassKey(state.loggedClass);
+        const classRows = state.absensi.filter(function (r) {
+          return normalizeClassKey(r.kelas) === key;
+        });
+
+        let hadirCount = 0;
+        const filtered = classRows.filter(function (r) {
+          const st = normalizeAbsensiStatus(r.status);
+          if (st === 'Hadir') {
+            hadirCount++;
+            return false;
+          }
+          return st === 'Izin' || st === 'Sakit' || st === 'Alpa';
+        }).sort(function (a, b) {
+          return parseToYMD(b.tanggal).localeCompare(parseToYMD(a.tanggal));
+        });
+
+        if (!filtered.length) {
+          if (hadirCount > 0) {
+            noteEl.textContent = 'Belum ada data Izin, Sakit, atau Alpa untuk kelas ini (' + hadirCount + ' baris berstatus Hadir di Google Sheet disembunyikan).';
+            noteEl.classList.remove('hidden');
+          } else {
+            noteEl.classList.add('hidden');
+          }
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 5;
+          td.className = 'px-3 py-8 text-center text-sm text-muted';
+          td.textContent = 'Belum ada riwayat ketidakhadiran (Izin/Sakit/Alpa).';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        noteEl.classList.add('hidden');
+        filtered.forEach(function (r, idx) {
+          const st = normalizeAbsensiStatus(r.status);
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-canvas/70';
+
+          const tdNo = document.createElement('td');
+          tdNo.className = 'px-3 py-2.5 tabular-nums text-muted';
+          tdNo.textContent = String(idx + 1);
+
+          const tdTgl = document.createElement('td');
+          tdTgl.className = 'px-3 py-2.5 whitespace-nowrap font-mono text-xs tabular-nums text-ink';
+          tdTgl.textContent = formatDateDisplay(r.tanggal);
+
+          const tdNama = document.createElement('td');
+          tdNama.className = 'px-3 py-2.5 font-medium text-ink';
+          tdNama.textContent = r.nama;
+
+          const tdStatus = document.createElement('td');
+          tdStatus.className = 'px-3 py-2.5 font-semibold';
+          if (st === 'Izin') tdStatus.classList.add('text-blue-700');
+          else if (st === 'Sakit') tdStatus.classList.add('text-amber-700');
+          else tdStatus.classList.add('text-red-700');
+          tdStatus.textContent = st;
+
+          const tdKet = document.createElement('td');
+          tdKet.className = 'px-3 py-2.5 text-muted';
+          tdKet.textContent = r.keterangan || '-';
+
+          tr.appendChild(tdNo);
+          tr.appendChild(tdTgl);
+          tr.appendChild(tdNama);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdKet);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function getAbsensiDateRange() {
+        const startEl = document.getElementById('absensi-pdf-start');
+        const endEl = document.getElementById('absensi-pdf-end');
+        const start = startEl ? startEl.value : '';
+        const end = endEl ? endEl.value : '';
+        if (!start || !end) {
+          showToast('Pilih Dari Tanggal dan Sampai Tanggal terlebih dahulu.', 'error');
+          return null;
+        }
+        if (start > end) {
+          showToast('Dari Tanggal tidak boleh lebih besar dari Sampai Tanggal.', 'error');
+          return null;
+        }
+        return { start: start, end: end };
+      }
+
+      function exportAbsensiPDF(mode) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Pustaka PDF belum selesai dimuat.', 'error');
+          return;
+        }
+        const range = getAbsensiDateRange();
+        if (!range) return;
+
+        const key = normalizeClassKey(state.loggedClass);
+        const classRows = state.absensi.filter(function (r) {
+          if (normalizeClassKey(r.kelas) !== key) return false;
+          const ymd = parseToYMD(r.tanggal);
+          return Boolean(ymd && ymd >= range.start && ymd <= range.end);
+        });
+
+        const doc = new window.jspdf.jsPDF();
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.text('SMK NEGERI 1 MURUNG PUDAK', 14, 15);
+
+        if (mode === 'lengkap') {
+          const recordedDates = new Set();
+          const map = {};
+
+          // Awali dari seluruh siswa kelas di DataSiswa
+          getClassStudents().forEach(function (nm) {
+            const nk = normalizeClassKey(nm);
+            if (!nk || map[nk]) return;
+            map[nk] = { nama: nm, Hadir: 0, Izin: 0, Sakit: 0, Alpa: 0, seenDates: new Set() };
+          });
+
+          classRows.forEach(function (r) {
+            const st = normalizeAbsensiStatus(r.status);
+            if (!st || !r.nama) return;
+            const ymd = parseToYMD(r.tanggal);
+            if (ymd) recordedDates.add(ymd);
+            const nk = normalizeClassKey(r.nama);
+            if (!map[nk]) {
+              map[nk] = { nama: r.nama, Hadir: 0, Izin: 0, Sakit: 0, Alpa: 0, seenDates: new Set() };
+            }
+            map[nk][st] += 1;
+            if (ymd) map[nk].seenDates.add(ymd);
+          });
+
+          // Hari absensi kelas yang tidak tercatat I/S/A bagi siswa dihitung sebagai Hadir
+          const rows = Object.values(map).map(function (entry) {
+            recordedDates.forEach(function (d) {
+              if (!entry.seenDates.has(d)) entry.Hadir += 1;
+            });
+            return entry;
+          }).sort(function (a, b) {
+            return a.nama.localeCompare(b.nama);
+          });
+
+          if (!rows.length) {
+            showToast('Daftar siswa untuk kelas ini belum tersedia.', 'info');
+            return;
+          }
+
+          doc.setFontSize(11);
+          doc.text('Rekap Lengkap Absensi — Kelas ' + state.loggedClass, 14, 22);
+          doc.setFontSize(9);
+          doc.setFont(undefined, 'normal');
+          doc.text('Periode: ' + formatDateDisplay(range.start) + ' s/d ' + formatDateDisplay(range.end), 14, 28);
+
+          doc.autoTable({
+            startY: 33,
+            head: [['No', 'Nama Siswa', 'Hadir', 'Izin', 'Sakit', 'Alpa', 'Total']],
+            body: rows.map(function (r, idx) {
+              const total = r.Hadir + r.Izin + r.Sakit + r.Alpa;
+              return [idx + 1, r.nama, r.Hadir, r.Izin, r.Sakit, r.Alpa, total];
+            }),
+            styles: { fontSize: 9, cellPadding: 2.8 },
+            headStyles: { fillColor: [15, 92, 92] },
+            columnStyles: {
+              0: { cellWidth: 12, halign: 'center' },
+              2: { cellWidth: 18, halign: 'center' },
+              3: { cellWidth: 16, halign: 'center' },
+              4: { cellWidth: 16, halign: 'center' },
+              5: { cellWidth: 16, halign: 'center' },
+              6: { cellWidth: 18, halign: 'center' }
+            }
+          });
+
+          const finalY = doc.lastAutoTable.finalY + 8;
+          doc.setFontSize(8);
+          doc.text('Catatan: Hadir dihitung dari status Hadir tercatat serta hari absensi kelas yang tidak tercatat Izin/Sakit/Alpa.', 14, finalY);
+          doc.setFontSize(8.5);
+          doc.text('Catatan Ketentuan SP Alpa:', 14, finalY + 6);
+          doc.text('- SP 1 = 3 hari alpa (15 poin)', 14, finalY + 11);
+          doc.text('- SP 2 = 6 hari alpa (30 poin)', 14, finalY + 16);
+          doc.text('- SP 3 = 15 hari alpa (75 poin)', 14, finalY + 21);
+
+          doc.save('Rekap_Lengkap_Absensi_' + state.loggedClass.replace(/\s+/g, '_') + '_' + range.start + '_sd_' + range.end + '.pdf');
+          return;
+        }
+
+        // Mode 'isa': hanya Izin, Sakit, Alpa
+        const map = {};
+        classRows.forEach(function (r) {
+          const st = normalizeAbsensiStatus(r.status);
+          if (st !== 'Izin' && st !== 'Sakit' && st !== 'Alpa') return;
+          if (!map[r.nama]) map[r.nama] = { nama: r.nama, Izin: 0, Sakit: 0, Alpa: 0 };
+          map[r.nama][st] += 1;
+        });
+
+        const rows = Object.values(map).sort(function (a, b) {
+          return a.nama.localeCompare(b.nama);
+        });
+
+        if (!rows.length) {
+          showToast('Tidak ada data Izin/Sakit/Alpa pada rentang tanggal ini.', 'info');
+          return;
+        }
+
+        doc.setFontSize(11);
+        doc.text('Rekap I/S/A Absensi — Kelas ' + state.loggedClass, 14, 22);
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.text('Periode: ' + formatDateDisplay(range.start) + ' s/d ' + formatDateDisplay(range.end), 14, 28);
+
+        doc.autoTable({
+          startY: 33,
+          head: [['No', 'Nama Siswa', 'Izin', 'Sakit', 'Alpa', 'Total']],
+          body: rows.map(function (r, idx) {
+            return [idx + 1, r.nama, r.Izin, r.Sakit, r.Alpa, r.Izin + r.Sakit + r.Alpa];
+          }),
+          styles: { fontSize: 9, cellPadding: 3 },
+          headStyles: { fillColor: [15, 92, 92] }
+        });
+
+        const finalY = doc.lastAutoTable.finalY + 8;
+        doc.setFontSize(8.5);
+        doc.text('Catatan Ketentuan SP Alpa:', 14, finalY);
+        doc.text('- SP 1 = 3 hari alpa (15 poin)', 14, finalY + 5);
+        doc.text('- SP 2 = 6 hari alpa (30 poin)', 14, finalY + 10);
+        doc.text('- SP 3 = 15 hari alpa (75 poin)', 14, finalY + 15);
+
+        doc.save('Rekap_ISA_Absensi_' + state.loggedClass.replace(/\s+/g, '_') + '_' + range.start + '_sd_' + range.end + '.pdf');
+      }
+
+      // ========================
+      // POIN PELANGGARAN
+      // ========================
+      function initPoinModule() {
+        const dateEl = document.getElementById('poin-date');
+        if (!dateEl.value) dateEl.value = getLocalToday();
+        if (!state.poinFormRows.length) {
+          state.poinFormRows = [{ nama: '', ruleNo: '', keterangan: '' }];
+        }
+        renderPoinRows();
+        renderPoinHistory();
+      }
+
+      function findRuleByNo(no) {
+        return RULES.find(function (r) { return String(r.no) === String(no); }) || null;
+      }
+
+      function renderPoinRows() {
+        const container = document.getElementById('poin-rows');
+        container.innerHTML = '';
+        const students = getClassStudents();
+
+        const groups = [
+          { label: 'Ringan (Pasal 1–18)', items: RULES.filter(function (r) { return r.kategori === 'Ringan'; }) },
+          { label: 'Sedang (Pasal 19–24)', items: RULES.filter(function (r) { return r.kategori === 'Sedang'; }) },
+          { label: 'Berat (Pasal 25–44)', items: RULES.filter(function (r) { return r.kategori === 'Berat'; }) }
+        ];
+
+        state.poinFormRows.forEach(function (row, idx) {
+          const card = document.createElement('div');
+          card.className = 'rounded-lg border border-borderline bg-canvas p-3 space-y-2.5';
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center';
+
+          // Siswa
+          const cNama = document.createElement('div');
+          cNama.className = 'sm:col-span-3';
+          const selNama = document.createElement('select');
+          selNama.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          const defNm = document.createElement('option');
+          defNm.value = '';
+          defNm.textContent = '-- Pilih Nama Siswa --';
+          selNama.appendChild(defNm);
+          students.forEach(function (nm) {
+            const opt = document.createElement('option');
+            opt.value = nm;
+            opt.textContent = nm;
+            if (nm === row.nama) opt.selected = true;
+            selNama.appendChild(opt);
+          });
+          selNama.addEventListener('change', function (e) {
+            state.poinFormRows[idx].nama = e.target.value;
+          });
+          cNama.appendChild(selNama);
+
+          // Pelanggaran (44 pasal)
+          const cRule = document.createElement('div');
+          cRule.className = 'sm:col-span-5';
+          const selRule = document.createElement('select');
+          selRule.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          const defR = document.createElement('option');
+          defR.value = '';
+          defR.textContent = '-- Pilih Pelanggaran (44 Pasal) --';
+          selRule.appendChild(defR);
+
+          groups.forEach(function (g) {
+            const og = document.createElement('optgroup');
+            og.label = g.label;
+            g.items.forEach(function (item) {
+              const opt = document.createElement('option');
+              opt.value = String(item.no);
+              opt.textContent = item.no + '. ' + item.nama + ' (' + item.poin + ' poin)';
+              if (String(item.no) === String(row.ruleNo)) opt.selected = true;
+              og.appendChild(opt);
+            });
+            selRule.appendChild(og);
+          });
+
+          selRule.addEventListener('change', function (e) {
+            state.poinFormRows[idx].ruleNo = e.target.value;
+            renderPoinRows();
+          });
+          cRule.appendChild(selRule);
+
+          // Keterangan
+          const cKet = document.createElement('div');
+          cKet.className = 'sm:col-span-3';
+          const inpKet = document.createElement('input');
+          inpKet.type = 'text';
+          inpKet.placeholder = 'Keterangan (opsional)';
+          inpKet.value = row.keterangan;
+          inpKet.className = 'w-full rounded-lg border border-borderline bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none';
+          inpKet.addEventListener('input', function (e) {
+            state.poinFormRows[idx].keterangan = e.target.value;
+          });
+          cKet.appendChild(inpKet);
+
+          // Hapus
+          const cDel = document.createElement('div');
+          cDel.className = 'flex justify-end sm:col-span-1';
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.textContent = 'Hapus';
+          btnDel.className = 'rounded-md px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50';
+          btnDel.addEventListener('click', function () {
+            if (state.poinFormRows.length === 1) {
+              state.poinFormRows[0] = { nama: '', ruleNo: '', keterangan: '' };
+            } else {
+              state.poinFormRows.splice(idx, 1);
+            }
+            renderPoinRows();
+          });
+          cDel.appendChild(btnDel);
+
+          grid.appendChild(cNama);
+          grid.appendChild(cRule);
+          grid.appendChild(cKet);
+          grid.appendChild(cDel);
+          card.appendChild(grid);
+
+          // Preview otomatis poin, kategori & sanksi
+          const rule = findRuleByNo(row.ruleNo);
+          if (rule) {
+            const info = document.createElement('div');
+            info.className = 'flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-borderline/80 pt-2 text-xs';
+
+            const spanPoin = document.createElement('span');
+            spanPoin.className = 'font-mono font-semibold tabular-nums text-ink';
+            spanPoin.textContent = 'Poin: ' + rule.poin;
+
+            const spanKat = document.createElement('span');
+            spanKat.className = 'font-semibold';
+            if (rule.kategori === 'Ringan') spanKat.classList.add('text-amber-700');
+            else if (rule.kategori === 'Sedang') spanKat.classList.add('text-orange-700');
+            else spanKat.classList.add('text-red-700');
+            spanKat.textContent = 'Kategori: ' + rule.kategori;
+
+            const spanSanksi = document.createElement('span');
+            spanSanksi.className = 'text-muted';
+            spanSanksi.textContent = 'Sanksi: ' + rule.sanksi;
+
+            info.appendChild(spanPoin);
+            info.appendChild(spanKat);
+            info.appendChild(spanSanksi);
+            card.appendChild(info);
+          }
+
+          container.appendChild(card);
+        });
+      }
+
+      async function savePoin() {
+        const tanggal = document.getElementById('poin-date').value || getLocalToday();
+        const items = [];
+
+        state.poinFormRows.forEach(function (r) {
+          const rule = findRuleByNo(r.ruleNo);
+          if (!r.nama || !rule) return;
+          items.push({
+            kelas: state.loggedClass,
+            tanggal: tanggal,
+            nama: r.nama,
+            pelanggaran: rule.no + '. ' + rule.nama,
+            kategoriSanksi: rule.kategori + ' — ' + rule.sanksi,
+            poin: rule.poin,
+            keterangan: r.keterangan.trim(),
+            statusSanksi: 'Belum',
+            respon: ''
+          });
+        });
+
+        if (!items.length) {
+          showToast('Pilih minimal 1 siswa dan jenis pelanggaran.', 'error');
+          return;
+        }
+
+        const btn = document.getElementById('btn-poin-save');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const payload = {
+          tipe: 'poin',
+          kelas: state.loggedClass,
+          tanggal: tanggal,
+          statusSanksi: 'Belum',
+          respon: '',
+          items: items
+        };
+
+        try {
+          await fetch(GAS_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+
+          state.poinFormRows = [{ nama: '', ruleNo: '', keterangan: '' }];
+          renderPoinRows();
+          showToast('Data pelanggaran dikirim. Menyinkronkan dengan Google Sheet...', 'success');
+
+          // Re-fetch langsung dari Google Sheet (tanpa backup permanen lokal)
+          setTimeout(function () { fetchAllData(false); }, 1500);
+        } catch (err) {
+          showToast('Gagal mengirim data pelanggaran. Periksa koneksi internet.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Poin';
+        }
+      }
+
+      async function markSanctionGiven(record, btnEl) {
+        const ts = formatLocalTimestamp();
+        const poinSebelum = Number(record.poin) || 0;
+        const responText = 'Sudah Diberi Sanksi (' + ts + ')' + (poinSebelum > 0 ? ' | Poin ' + poinSebelum + ' -> 0' : '');
+
+        btnEl.disabled = true;
+        btnEl.textContent = 'Menyimpan...';
+
+        // Update optimistik di memori (poin lunas menjadi 0)
+        record.poin = 0;
+        record.statusSanksi = 'Sudah Diberi Sanksi';
+        record.respon = responText;
+        renderPoinHistory();
+
+        const payload = {
+          tipe: 'update_sanksi',
+          sheetRow: record.sheetRow,
+          kelas: record.kelas,
+          tanggal: record.tanggal,
+          nama: record.nama,
+          pelanggaran: record.pelanggaran,
+          poin: 0,
+          poinBaru: 0,
+          poinSebelum: poinSebelum,
+          statusSanksi: 'Sudah Diberi Sanksi',
+          respon: responText
+        };
+
+        try {
+          await fetch(GAS_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          showToast('Sanksi ' + record.nama + ' selesai. Poin dikurangi menjadi 0.', 'success');
+          setTimeout(function () { fetchAllData(false); }, 1500);
+        } catch (err) {
+          showToast('Gagal memperbarui status sanksi.', 'error');
+          fetchAllData(false);
+        }
+      }
+
+      function renderPoinHistory() {
+        const tbody = document.getElementById('poin-history-body');
+        tbody.innerHTML = '';
+
+        const key = normalizeClassKey(state.loggedClass);
+        const filtered = state.poin
+          .filter(function (r) { return normalizeClassKey(r.kelas) === key; })
+          .sort(function (a, b) {
+            return parseToYMD(b.tanggal).localeCompare(parseToYMD(a.tanggal)) || (b.sheetRow - a.sheetRow);
+          });
+
+        if (!filtered.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 10;
+          td.className = 'px-3 py-8 text-center text-sm text-muted';
+          td.textContent = 'Belum ada riwayat pelanggaran poin di Google Sheet untuk kelas ini.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        filtered.forEach(function (r, idx) {
+          const tr = document.createElement('tr');
+          tr.className = 'align-top hover:bg-canvas/70';
+
+          const tdNo = document.createElement('td');
+          tdNo.className = 'px-3 py-2.5 tabular-nums text-muted';
+          tdNo.textContent = String(idx + 1);
+
+          const tdKelas = document.createElement('td');
+          tdKelas.className = 'px-3 py-2.5 whitespace-nowrap font-medium text-ink';
+          tdKelas.textContent = r.kelas;
+
+          const tdTgl = document.createElement('td');
+          tdTgl.className = 'px-3 py-2.5 whitespace-nowrap font-mono text-xs tabular-nums text-ink';
+          tdTgl.textContent = formatDateDisplay(r.tanggal);
+
+          const tdNama = document.createElement('td');
+          tdNama.className = 'px-3 py-2.5 whitespace-nowrap font-semibold text-ink';
+          tdNama.textContent = r.nama;
+
+          const tdPel = document.createElement('td');
+          tdPel.className = 'px-3 py-2.5 text-ink';
+          tdPel.textContent = r.pelanggaran;
+
+          const tdKat = document.createElement('td');
+          tdKat.className = 'px-3 py-2.5 text-xs';
+          const katLower = r.kategoriSanksi.toLowerCase();
+          if (katLower.includes('berat')) tdKat.classList.add('text-red-700', 'font-medium');
+          else if (katLower.includes('sedang')) tdKat.classList.add('text-orange-700', 'font-medium');
+          else tdKat.classList.add('text-amber-700', 'font-medium');
+          tdKat.textContent = r.kategoriSanksi;
+
+          const isDone = String(r.statusSanksi || '').toLowerCase().includes('sudah');
+
+          const tdPoin = document.createElement('td');
+          tdPoin.className = 'px-3 py-2.5 text-right font-mono font-semibold tabular-nums ' + (isDone && Number(r.poin) === 0 ? 'text-emerald-700' : 'text-ink');
+          tdPoin.textContent = String(r.poin);
+
+          const tdKet = document.createElement('td');
+          tdKet.className = 'px-3 py-2.5 text-muted';
+          tdKet.textContent = r.keterangan || '-';
+
+          const tdStatus = document.createElement('td');
+          tdStatus.className = 'px-3 py-2.5';
+          if (isDone) {
+            const txtDone = document.createElement('span');
+            txtDone.className = 'font-semibold text-emerald-700';
+            txtDone.textContent = 'Sudah Diberi Sanksi';
+            tdStatus.appendChild(txtDone);
+          } else {
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-col items-start gap-1.5';
+
+            const lbl = document.createElement('span');
+            lbl.className = 'text-xs font-medium text-muted';
+            lbl.textContent = r.statusSanksi || 'Belum';
+
+            const btnSanksi = document.createElement('button');
+            btnSanksi.type = 'button';
+            btnSanksi.className = 'rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60';
+            btnSanksi.textContent = 'Sudah Diberi Sanksi';
+            btnSanksi.addEventListener('click', function () {
+              markSanctionGiven(r, btnSanksi);
+            });
+
+            wrap.appendChild(lbl);
+            wrap.appendChild(btnSanksi);
+            tdStatus.appendChild(wrap);
+          }
+
+          const tdRespon = document.createElement('td');
+          tdRespon.className = 'px-3 py-2.5 font-mono text-xs tabular-nums text-muted';
+          tdRespon.textContent = r.respon || '-';
+
+          tr.appendChild(tdNo);
+          tr.appendChild(tdKelas);
+          tr.appendChild(tdTgl);
+          tr.appendChild(tdNama);
+          tr.appendChild(tdPel);
+          tr.appendChild(tdKat);
+          tr.appendChild(tdPoin);
+          tr.appendChild(tdKet);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdRespon);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function exportPoinPDF(mode) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Pustaka PDF belum selesai dimuat.', 'error');
+          return;
+        }
+        const range = mode === 'week' ? getCurrentWeekRange() : getCurrentMonthRange();
+        const key = normalizeClassKey(state.loggedClass);
+
+        const rows = state.poin
+          .filter(function (r) {
+            if (normalizeClassKey(r.kelas) !== key) return false;
+            const ymd = parseToYMD(r.tanggal);
+            return Boolean(ymd && ymd >= range.start && ymd <= range.end);
+          })
+          .sort(function (a, b) {
+            return parseToYMD(a.tanggal).localeCompare(parseToYMD(b.tanggal)) || (a.sheetRow - b.sheetRow);
+          });
+
+        if (!rows.length) {
+          showToast('Tidak ada data pelanggaran poin pada periode ini.', 'info');
+          return;
+        }
+
+        const totalPoin = rows.reduce(function (sum, r) {
+          return sum + (Number(r.poin) || 0);
+        }, 0);
+
+        const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const label = mode === 'week' ? 'Rekap Perpekan' : 'Rekap Perbulan';
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.text('SMK NEGERI 1 MURUNG PUDAK', 14, 15);
+        doc.setFontSize(11);
+        doc.text(label + ' Poin Pelanggaran — Kelas ' + state.loggedClass, 14, 22);
+        doc.setFontSize(9);
+        doc.setFont(undefined, 'normal');
+        doc.text('Periode: ' + formatDateDisplay(range.start) + ' s/d ' + formatDateDisplay(range.end), 14, 28);
+
+        doc.autoTable({
+          startY: 33,
+          margin: { left: 14, right: 14 },
+          head: [[
+            'TANGGAL',
+            'NAMA SISWA',
+            'PELANGGARAN',
+            'KATEGORI & SANKSI',
+            'POIN',
+            'KETERANGAN',
+            'STATUS SANKSI',
+            'RESPON'
+          ]],
+          body: rows.map(function (r) {
+            return [
+              formatDateDisplay(r.tanggal),
+              r.nama || '-',
+              r.pelanggaran || '-',
+              r.kategoriSanksi || '-',
+              String(Number(r.poin) || 0),
+              r.keterangan || '-',
+              r.statusSanksi || 'Belum',
+              r.respon || '-'
+            ];
+          }),
+          foot: [[
+            { content: 'TOTAL POIN', colSpan: 4, styles: { halign: 'right' } },
+            { content: String(totalPoin), styles: { halign: 'right' } },
+            { content: '', colSpan: 3 }
+          ]],
+          showFoot: 'lastPage',
+          styles: { fontSize: 7.5, cellPadding: 2.5, overflow: 'linebreak', valign: 'top' },
+          headStyles: { fillColor: [15, 92, 92], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
+          footStyles: { fillColor: [241, 245, 249], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
+          columnStyles: {
+            0: { cellWidth: 21 },
+            1: { cellWidth: 34 },
+            2: { cellWidth: 58 },
+            3: { cellWidth: 42 },
+            4: { cellWidth: 14, halign: 'right' },
+            5: { cellWidth: 28 },
+            6: { cellWidth: 29 },
+            7: { cellWidth: 43 }
+          }
+        });
+
+        const finalY = doc.lastAutoTable.finalY + 7;
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.text('Catatan: Poin pelanggaran yang sudah diberi sanksi otomatis dikurangi menjadi 0.', 14, finalY);
+
+        doc.save('Rekap_Poin_' + state.loggedClass.replace(/\s+/g, '_') + '_' + mode + '_' + getLocalToday() + '.pdf');
+      }
+
+      // ========================
+      // EVENT LISTENERS
+      // ========================
+      document.getElementById('btn-cover-enter').addEventListener('click', function () {
+        if (state.loggedClass) {
+          showView('view-menu');
+        } else {
+          showView('view-login');
+          if (!state.akun.length && !state.loading) fetchAllData(false);
+        }
+      });
+
+      document.getElementById('btn-login-back').addEventListener('click', function () {
+        showView('view-cover');
+      });
+
+      document.getElementById('btn-login-retry').addEventListener('click', function () {
+        fetchAllData(true);
+      });
+
+      document.getElementById('form-login').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const kelas = document.getElementById('login-class').value;
+        const pass = document.getElementById('login-password').value;
+        const errEl = document.getElementById('login-error');
+
+        if (!kelas) {
+          errEl.textContent = 'Silakan pilih kelas terlebih dahulu.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const match = state.akun.find(function (a) {
+          return normalizeClassKey(a.kelas) === normalizeClassKey(kelas) && a.password === pass.trim();
+        });
+        if (!match) {
+          errEl.textContent = 'Password kelas tidak sesuai.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        setLoggedClass(match.kelas);
+        showView('view-menu');
+      });
+
+      document.getElementById('btn-logout-menu').addEventListener('click', logout);
+      document.querySelectorAll('[data-logout]').forEach(function (btn) {
+        btn.addEventListener('click', logout);
+      });
+      document.querySelectorAll('[data-back-menu]').forEach(function (btn) {
+        btn.addEventListener('click', function () { showView('view-menu'); });
+      });
+
+      document.getElementById('btn-open-absensi').addEventListener('click', function () {
+        showView('view-absensi');
+        initAbsensiModule();
+      });
+
+      document.getElementById('btn-open-poin').addEventListener('click', function () {
+        showView('view-poin');
+        initPoinModule();
+      });
+
+      // Absensi buttons
+      document.getElementById('btn-absensi-add-row').addEventListener('click', function () {
+        state.absensiFormRows.push({ nama: '', status: 'Izin', keterangan: '' });
+        renderAbsensiRows();
+      });
+      document.getElementById('btn-absensi-save').addEventListener('click', saveAbsensi);
+      document.getElementById('btn-absensi-refresh').addEventListener('click', function () { fetchAllData(true); });
+      document.getElementById('btn-absensi-pdf-lengkap').addEventListener('click', function () { exportAbsensiPDF('lengkap'); });
+      document.getElementById('btn-absensi-pdf-isa').addEventListener('click', function () { exportAbsensiPDF('isa'); });
+
+      // Poin buttons
+      document.getElementById('btn-poin-add-row').addEventListener('click', function () {
+        state.poinFormRows.push({ nama: '', ruleNo: '', keterangan: '' });
+        renderPoinRows();
+      });
+      document.getElementById('btn-poin-save').addEventListener('click', savePoin);
+      document.getElementById('btn-poin-refresh').addEventListener('click', function () { fetchAllData(true); });
+      document.getElementById('btn-poin-pdf-week').addEventListener('click', function () { exportPoinPDF('week'); });
+      document.getElementById('btn-poin-pdf-month').addEventListener('click', function () { exportPoinPDF('month'); });
+
+      // Inisialisasi awal
+      (function init() {
+        try {
+          const saved = sessionStorage.getItem(SESSION_KEY);
+          if (saved) {
+            setLoggedClass(saved);
+            showView('view-menu');
+          } else {
+            showView('view-cover');
+          }
+        } catch (_) {
+          showView('view-cover');
+        }
+        fetchAllData(false);
+      })();
+    })();
+  </script>
+</body>
+</html>
