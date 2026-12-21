@@ -1036,6 +1036,10 @@
           return String(value).trim();
         }
 
+        function normalizeClassKey(value) {
+          return toCleanString(value).toLowerCase();
+        }
+
         function normalizeCategory(rawCategory, points) {
           const text = toCleanString(rawCategory).toLowerCase();
           if (text.indexOf('berat') !== -1) return 'Berat';
@@ -1614,20 +1618,36 @@
         }
 
         function getClassStudents() {
+          const targetKey = normalizeClassKey(state.selectedKelas);
           return state.students.filter(function (student) {
-            return student.kelas === state.selectedKelas;
+            return normalizeClassKey(student.kelas) === targetKey;
           });
         }
 
         function getFilteredAbsensiHistory() {
+          const targetKey = normalizeClassKey(state.selectedKelas);
           return state.absensiHistory.filter(function (row) {
-            return row.kelas === state.selectedKelas && isAbsentStatus(row.status);
+            return (
+              normalizeClassKey(row.kelas) === targetKey &&
+              isAbsentStatus(row.status)
+            );
           });
         }
 
+        function getClassHadirCount() {
+          const targetKey = normalizeClassKey(state.selectedKelas);
+          return state.absensiHistory.filter(function (row) {
+            return (
+              normalizeClassKey(row.kelas) === targetKey &&
+              toCleanString(row.status).toLowerCase() === 'hadir'
+            );
+          }).length;
+        }
+
         function getFilteredPoinHistory() {
+          const targetKey = normalizeClassKey(state.selectedKelas);
           return state.poinHistory.filter(function (row) {
-            return row.kelas === state.selectedKelas;
+            return normalizeClassKey(row.kelas) === targetKey;
           });
         }
 
@@ -2524,6 +2544,13 @@
           els.historyCount.textContent = filtered.length + ' catatan';
 
           if (filtered.length === 0) {
+            const hadirCount = getClassHadirCount();
+            const hintText =
+              hadirCount > 0
+                ? 'Terdapat ' +
+                  hadirCount +
+                  ' catatan berstatus Hadir di spreadsheet untuk kelas ini (tidak ditampilkan karena riwayat ini hanya memuat Izin, Sakit, dan Alpa).'
+                : 'Data yang disimpan melalui tombol Simpan Absen akan muncul di sini.';
             container.appendChild(
               createEmptyTableState(
                 'Belum ada riwayat Izin, Sakit, atau Alpa' +
@@ -2531,7 +2558,7 @@
                     ? ' untuk kelas ' + state.selectedKelas
                     : '') +
                   '.',
-                'Data yang disimpan melalui tombol Simpan Absen akan muncul di sini.'
+                hintText
               )
             );
             return;
@@ -2878,6 +2905,7 @@
 
           const payload = getValidAbsenRows().map(function (row) {
             return {
+              tipe: 'absensi',
               kelas: state.selectedKelas,
               tanggal: state.selectedTanggal,
               nama: row.nama,
@@ -3095,9 +3123,10 @@
 
         function buildAbsensiRecapData(range) {
           const summaryMap = new Map();
+          const targetKey = normalizeClassKey(state.selectedKelas);
 
           state.absensiHistory.forEach(function (row) {
-            if (row.kelas !== state.selectedKelas) return;
+            if (normalizeClassKey(row.kelas) !== targetKey) return;
             if (!isAbsentStatus(row.status)) return;
 
             const rowDate = parseSheetDate(row.tanggal);
@@ -3331,9 +3360,10 @@
 
         function buildPoinRecapData(range) {
           const summaryMap = new Map();
+          const targetKey = normalizeClassKey(state.selectedKelas);
 
           state.poinHistory.forEach(function (row) {
-            if (row.kelas !== state.selectedKelas) return;
+            if (normalizeClassKey(row.kelas) !== targetKey) return;
             const rowDate = parseSheetDate(row.tanggal);
             if (!rowDate || rowDate < range.start || rowDate > range.end) {
               return;
@@ -3596,9 +3626,13 @@
             state.loadError = null;
             renderAll();
 
-            const response = await fetch(GAS_API_URL, {
+            const getUrl =
+              GAS_API_URL +
+              (GAS_API_URL.indexOf('?') === -1 ? '?' : '&') +
+              't=' +
+              Date.now();
+            const response = await fetch(getUrl, {
               method: 'GET',
-              cache: 'no-store',
             });
 
             if (!response.ok) {
@@ -3619,7 +3653,12 @@
                     };
                   })
                   .filter(function (acc) {
-                    return acc.kelas !== '';
+                    const key = normalizeClassKey(acc.kelas);
+                    return (
+                      acc.kelas !== '' &&
+                      acc.password !== '' &&
+                      key !== 'pilih kelas'
+                    );
                   })
               : [];
 
